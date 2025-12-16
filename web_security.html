@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Web Security - Full Stack Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .warning { background: #f8d7da; border-left: 4px solid #dc3545; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .vulnerability-card { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #dc3545; }
+    .security-checklist { background: #d4edda; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔒 Web Security</h1>
+      <p>Master common vulnerabilities and secure coding practices</p>
+      <div style="margin-top: 15px;">
+        <a href="cloud_deployment.html" class="nav-link">← Previous: Cloud Deployment</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="git_fundamentals.html" class="nav-link">Next: Git Fundamentals →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is Web Security?</h2>
+      <p>Web security involves protecting web applications and their users from various cyber threats. It encompasses preventing attacks, securing data transmission, and implementing secure coding practices.</p>
+
+      <div class="warning">
+        <strong>⚠️ Security is Critical:</strong> A single vulnerability can compromise your entire application and user data. Always prioritize security from the beginning of development.
+      </div>
+
+      <h3>🚨 Common Web Vulnerabilities</h3>
+
+      <h4>1. Cross-Site Scripting (XSS)</h4>
+      <div class="vulnerability-card">
+        <h5>What is XSS?</h5>
+        <p>XSS allows attackers to inject malicious scripts into web pages viewed by other users.</p>
+        
+        <h6>Types of XSS:</h6>
+        <ul>
+          <li><strong>Stored XSS:</strong> Script stored in database</li>
+          <li><strong>Reflected XSS:</strong> Script reflected from URL parameters</li>
+          <li><strong>DOM-based XSS:</strong> Client-side script manipulation</li>
+        </ul>
+      </div>
+
+      <h5>Vulnerable Code Example:</h5>
+      <div class="code-block">
+<pre>// ❌ Vulnerable to XSS
+app.get('/search', (req, res) => {
+  const query = req.query.q;
+  res.send(`&lt;h1&gt;Search results for: ${query}&lt;/h1&gt;`);
+});
+
+// User visits: /search?q=&lt;script&gt;alert('XSS')&lt;/script&gt;
+// Result: Script executes in browser
+
+// ❌ Vulnerable React component
+function SearchResults({ query }) {
+  return &lt;div dangerouslySetInnerHTML={{__html: `Results: ${query}`}} /&gt;;
+}
+
+// ❌ Vulnerable DOM manipulation
+document.getElementById('output').innerHTML = userInput;</pre>
+      </div>
+
+      <h5>XSS Prevention:</h5>
+      <div class="code-block">
+<pre>// ✅ Escape HTML output
+const escapeHtml = (text) => {
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return text.replace(/[&<>"']/g, (m) => map[m]);
+};
+
+app.get('/search', (req, res) => {
+  const query = escapeHtml(req.query.q);
+  res.send(`&lt;h1&gt;Search results for: ${query}&lt;/h1&gt;`);
+});
+
+// ✅ Use template engines with auto-escaping
+app.set('view engine', 'ejs');
+res.render('search', { query: req.query.q }); // EJS auto-escapes
+
+// ✅ Content Security Policy
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', 
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'");
+  next();
+});
+
+// ✅ React automatically escapes
+function SearchResults({ query }) {
+  return &lt;div&gt;Results: {query}&lt;/div&gt;; // Safe by default
+}
+
+// ✅ Safe DOM manipulation
+document.getElementById('output').textContent = userInput;</pre>
+      </div>
+
+      <h4>2. Cross-Site Request Forgery (CSRF)</h4>
+      <div class="vulnerability-card">
+        <h5>What is CSRF?</h5>
+        <p>CSRF tricks users into performing unwanted actions on websites where they're authenticated.</p>
+        
+        <h6>Attack Scenario:</h6>
+        <ol>
+          <li>User logs into banking website</li>
+          <li>User visits malicious site without logging out</li>
+          <li>Malicious site submits hidden form to bank</li>
+          <li>Bank processes request as if from user</li>
+        </ol>
+      </div>
+
+      <h5>Vulnerable Code:</h5>
+      <div class="code-block">
+<pre>// ❌ No CSRF protection
+app.post('/transfer', (req, res) => {
+  if (req.session.userId) {
+    // Transfer money - vulnerable to CSRF
+    transferMoney(req.body.amount, req.body.to);
+    res.send('Transfer completed');
+  }
+});
+
+// ❌ Vulnerable form (no CSRF token)
+&lt;form action="/transfer" method="POST"&gt;
+  &lt;input name="amount" value="1000"&gt;
+  &lt;input name="to" value="attacker-account"&gt;
+  &lt;button type="submit"&gt;Transfer&lt;/button&gt;
+&lt;/form&gt;</pre>
+      </div>
+
+      <h5>CSRF Prevention:</h5>
+      <div class="code-block">
+<pre>// ✅ CSRF tokens with express
+const csrf = require('csurf');
+const csrfProtection = csrf({ cookie: true });
+
+app.use(csrfProtection);
+
+app.get('/transfer', (req, res) => {
+  res.render('transfer', { csrfToken: req.csrfToken() });
+});
+
+app.post('/transfer', (req, res) => {
+  // CSRF token automatically validated
+  if (req.session.userId) {
+    transferMoney(req.body.amount, req.body.to);
+    res.send('Transfer completed');
+  }
+});
+
+// ✅ Include CSRF token in forms
+&lt;form action="/transfer" method="POST"&gt;
+  &lt;input type="hidden" name="_csrf" value="&lt;%= csrfToken %&gt;"&gt;
+  &lt;input name="amount" value="1000"&gt;
+  &lt;input name="to" value="recipient-account"&gt;
+  &lt;button type="submit"&gt;Transfer&lt;/button&gt;
+&lt;/form&gt;
+
+// ✅ SameSite cookies
+app.use(session({
+  cookie: { 
+    sameSite: 'strict', // or 'lax'
+    secure: true, // HTTPS only
+    httpOnly: true 
+  }
+}));
+
+// ✅ Verify referrer header
+app.use((req, res, next) => {
+  if (req.method === 'POST') {
+    const referer = req.get('referer');
+    if (!referer || !referer.startsWith('https://yourdomain.com')) {
+      return res.status(403).send('Invalid referrer');
+    }
+  }
+  next();
+});</pre>
+      </div>
+
+      <h4>3. SQL Injection</h4>
+      <div class="vulnerability-card">
+        <h5>What is SQL Injection?</h5>
+        <p>Attackers insert malicious SQL code into application queries to access or manipulate database data.</p>
+      </div>
+
+      <h5>Vulnerable Code:</h5>
+      <div class="code-block">
+<pre>// ❌ SQL injection vulnerability
+app.post('/login', (req, res) => {
+  const { username, password } = req.body;
+  const query = `SELECT * FROM users WHERE username = '${username}' AND password = '${password}'`;
+  
+  db.query(query, (err, results) => {
+    if (results.length > 0) {
+      res.send('Login successful');
+    }
+  });
+});
+
+// Attack: username = "admin' --" bypasses password check</pre>
+      </div>
+
+      <h5>SQL Injection Prevention:</h5>
+      <div class="code-block">
+<pre>// ✅ Parameterized queries
+app.post('/login', (req, res) => {
+  const { username, password } = req.body;
+  const query = 'SELECT * FROM users WHERE username = ? AND password = ?';
+  
+  db.query(query, [username, password], (err, results) => {
+    if (results.length > 0) {
+      res.send('Login successful');
+    }
+  });
+});
+
+// ✅ ORM/ODM with built-in protection
+const user = await User.findOne({
+  where: {
+    username: req.body.username,
+    password: req.body.password
+  }
+});
+
+// ✅ Input validation
+const { body, validationResult } = require('express-validator');
+
+app.post('/login',
+  [
+    body('username').isAlphanumeric().isLength({ min: 3, max: 20 }),
+    body('password').isLength({ min: 8 })
+  ],
+  (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    // Proceed with parameterized query
+  }
+);</pre>
+      </div>
+
+      <h4>4. Insecure Authentication</h4>
+      <div class="vulnerability-card">
+        <h5>Common Authentication Issues:</h5>
+        <ul>
+          <li>Weak password policies</li>
+          <li>Insecure session management</li>
+          <li>Missing multi-factor authentication</li>
+          <li>Password storage in plain text</li>
+        </ul>
+      </div>
+
+      <h5>Secure Authentication Implementation:</h5>
+      <div class="code-block">
+<pre>// ✅ Password hashing with bcrypt
+const bcrypt = require('bcrypt');
+const saltRounds = 12;
+
+// Register user
+app.post('/register', async (req, res) => {
+  const { username, password } = req.body;
+  
+  // Validate password strength
+  if (password.length < 8 || !/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
+    return res.status(400).json({ 
+      error: 'Password must be 8+ chars with uppercase, lowercase, and number' 
+    });
+  }
+  
+  const hashedPassword = await bcrypt.hash(password, saltRounds);
+  
+  await User.create({
+    username,
+    password: hashedPassword
+  });
+  
+  res.status(201).json({ message: 'User created' });
+});
+
+// Login user
+app.post('/login', async (req, res) => {
+  const { username, password } = req.body;
+  
+  const user = await User.findOne({ username });
+  if (!user) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+  
+  const isValid = await bcrypt.compare(password, user.password);
+  if (!isValid) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+  
+  // Secure session management
+  req.session.userId = user.id;
+  req.session.regenerate((err) => {
+    if (err) throw err;
+    res.json({ message: 'Login successful' });
+  });
+});
+
+// ✅ Rate limiting for login attempts
+const rateLimit = require('express-rate-limit');
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // 5 attempts per window
+  message: 'Too many login attempts, please try again later',
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+app.use('/login', loginLimiter);</pre>
+      </div>
+
+      <h3>🛡️ Secure Coding Practices</h3>
+
+      <h4>Input Validation and Sanitization</h4>
+      <div class="code-block">
+<pre>// ✅ Comprehensive input validation
+const { body, param, validationResult } = require('express-validator');
+
+const validateUser = [
+  body('email').isEmail().normalizeEmail(),
+  body('name').trim().isLength({ min: 2, max: 50 }).escape(),
+  body('age').isInt({ min: 13, max: 120 }),
+  body('website').optional().isURL(),
+  
+  (req, res, next) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: errors.array()
+      });
+    }
+    next();
+  }
+];
+
+// ✅ File upload security
+const multer = require('multer');
+const path = require('path');
+
+const upload = multer({
+  dest: 'uploads/',
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+    files: 1
+  },
+  fileFilter: (req, file, cb) => {
+    // Only allow specific file types
+    const allowedTypes = /jpeg|jpg|png|gif/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    
+    if (mimetype && extname) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});</pre>
+      </div>
+
+      <h4>Secure Headers</h4>
+      <div class="code-block">
+<pre>// ✅ Security headers with helmet
+const helmet = require('helmet');
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      imgSrc: ["'self'", "data:", "https:"],
+      scriptSrc: ["'self'"]
+    }
+  },
+  hsts: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+    preload: true
+  }
+}));
+
+// ✅ Manual security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  next();
+});</pre>
+      </div>
+
+      <h4>Environment Security</h4>
+      <div class="code-block">
+<pre>// ✅ Environment variables for secrets
+require('dotenv').config();
+
+const config = {
+  jwt_secret: process.env.JWT_SECRET || (() => {
+    throw new Error('JWT_SECRET must be set');
+  })(),
+  database_url: process.env.DATABASE_URL,
+  api_key: process.env.API_KEY
+};
+
+// ✅ Never commit secrets to version control
+// .env file (add to .gitignore)
+JWT_SECRET=your-super-secret-jwt-key-here
+DATABASE_URL=postgresql://user:pass@localhost:5432/mydb
+API_KEY=your-api-key-here
+
+// ✅ Production secret management
+// Use services like AWS Secrets Manager, Azure Key Vault, etc.
+const AWS = require('aws-sdk');
+const secretsManager = new AWS.SecretsManager();
+
+async function getSecret(secretName) {
+  try {
+    const result = await secretsManager.getSecretValue({
+      SecretId: secretName
+    }).promise();
+    
+    return JSON.parse(result.SecretString);
+  } catch (error) {
+    throw error;
+  }
+}</pre>
+      </div>
+
+      <h3>🔐 HTTPS and Encryption</h3>
+
+      <h4>Implementing HTTPS</h4>
+      <div class="code-block">
+<pre>// ✅ Force HTTPS in production
+app.use((req, res, next) => {
+  if (process.env.NODE_ENV === 'production' && !req.secure && req.get('x-forwarded-proto') !== 'https') {
+    return res.redirect(301, `https://${req.get('host')}${req.url}`);
+  }
+  next();
+});
+
+// ✅ Secure cookies
+app.use(session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    secure: process.env.NODE_ENV === 'production', // HTTPS only in production
+    httpOnly: true, // Prevent XSS
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    sameSite: 'strict' // CSRF protection
+  }
+}));
+
+// ✅ Data encryption for sensitive information
+const crypto = require('crypto');
+
+class Encryption {
+  constructor(key) {
+    this.algorithm = 'aes-256-gcm';
+    this.key = crypto.scryptSync(key, 'salt', 32);
+  }
+  
+  encrypt(text) {
+    const iv = crypto.randomBytes(16);
+    const cipher = crypto.createCipher(this.algorithm, this.key, iv);
+    
+    let encrypted = cipher.update(text, 'utf8', 'hex');
+    encrypted += cipher.final('hex');
+    
+    const authTag = cipher.getAuthTag();
+    
+    return {
+      encrypted,
+      iv: iv.toString('hex'),
+      authTag: authTag.toString('hex')
+    };
+  }
+  
+  decrypt(encryptedData) {
+    const decipher = crypto.createDecipher(
+      this.algorithm, 
+      this.key, 
+      Buffer.from(encryptedData.iv, 'hex')
+    );
+    
+    decipher.setAuthTag(Buffer.from(encryptedData.authTag, 'hex'));
+    
+    let decrypted = decipher.update(encryptedData.encrypted, 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+    
+    return decrypted;
+  }
+}</pre>
+      </div>
+
+      <h3>🚨 Security Monitoring and Logging</h3>
+
+      <h4>Security Logging</h4>
+      <div class="code-block">
+<pre>// ✅ Security event logging
+const winston = require('winston');
+
+const securityLogger = winston.createLogger({
+  level: 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.errors({ stack: true }),
+    winston.format.json()
+  ),
+  transports: [
+    new winston.transports.File({ filename: 'security.log' }),
+    new winston.transports.Console()
+  ]
+});
+
+// Log security events
+app.use((req, res, next) => {
+  // Log failed login attempts
+  if (req.path === '/login' && req.method === 'POST') {
+    const originalSend = res.send;
+    res.send = function(data) {
+      if (res.statusCode === 401) {
+        securityLogger.warn('Failed login attempt', {
+          ip: req.ip,
+          userAgent: req.get('User-Agent'),
+          username: req.body.username,
+          timestamp: new Date().toISOString()
+        });
+      }
+      originalSend.call(this, data);
+    };
+  }
+  next();
+});
+
+// ✅ Intrusion detection
+const suspiciousPatterns = [
+  /(\<script\>)/i,
+  /(union.*select)/i,
+  /(drop.*table)/i,
+  /(\.\.\/)/ // Directory traversal
+];
+
+app.use((req, res, next) => {
+  const requestData = JSON.stringify(req.query) + JSON.stringify(req.body);
+  
+  for (let pattern of suspiciousPatterns) {
+    if (pattern.test(requestData)) {
+      securityLogger.error('Suspicious request detected', {
+        ip: req.ip,
+        userAgent: req.get('User-Agent'),
+        url: req.url,
+        pattern: pattern.toString(),
+        timestamp: new Date().toISOString()
+      });
+      
+      return res.status(403).json({ error: 'Request blocked' });
+    }
+  }
+  
+  next();
+});</pre>
+      </div>
+
+      <div class="security-checklist">
+        <h4>🔍 Security Checklist</h4>
+        <ul>
+          <li>✅ Input validation and sanitization</li>
+          <li>✅ Output encoding/escaping</li>
+          <li>✅ Parameterized database queries</li>
+          <li>✅ Strong authentication and session management</li>
+          <li>✅ CSRF protection</li>
+          <li>✅ Security headers (CSP, HSTS, etc.)</li>
+          <li>✅ HTTPS enforcement</li>
+          <li>✅ Rate limiting</li>
+          <li>✅ File upload security</li>
+          <li>✅ Error handling (no sensitive info leakage)</li>
+          <li>✅ Dependency security scanning</li>
+          <li>✅ Security logging and monitoring</li>
+        </ul>
+      </div>
+
+      <h3>🔧 Security Tools and Testing</h3>
+
+      <h4>Automated Security Testing</h4>
+      <div class="code-block">
+<pre># Package vulnerability scanning
+npm audit
+npm audit fix
+
+# Use Snyk for comprehensive scanning
+npm install -g snyk
+snyk test
+snyk monitor
+
+# Security linting
+npm install -g eslint-plugin-security
+# Add to .eslintrc.js
+{
+  "plugins": ["security"],
+  "extends": ["plugin:security/recommended"]
+}
+
+# OWASP ZAP for penetration testing
+docker run -t owasp/zap2docker-stable zap-baseline.py -t https://your-app.com
+
+# SSL/TLS testing
+# Use SSL Labs test: https://www.ssllabs.com/ssltest/</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 Security Best Practices:</strong>
+        <ul>
+          <li>Follow the principle of least privilege</li>
+          <li>Keep dependencies updated</li>
+          <li>Implement defense in depth</li>
+          <li>Regular security audits and penetration testing</li>
+          <li>Security training for development team</li>
+          <li>Incident response plan</li>
+        </ul>
+      </div>
+
+      <h3>✅ Security Guidelines Summary</h3>
+      <ul>
+        <li>Never trust user input - validate and sanitize everything</li>
+        <li>Use parameterized queries to prevent SQL injection</li>
+        <li>Implement proper authentication and session management</li>
+        <li>Use HTTPS everywhere with secure headers</li>
+        <li>Apply principle of least privilege</li>
+        <li>Keep security patches and dependencies updated</li>
+        <li>Log security events and monitor for threats</li>
+        <li>Regular security testing and code reviews</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Audit an existing web application for security vulnerabilities. Implement XSS prevention, CSRF protection, secure authentication, input validation, and security headers. Use automated tools to scan for additional vulnerabilities.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://owasp.org/www-project-top-ten/" target="_blank">OWASP Top 10</a></li>
+        <li><a href="https://cheatsheetseries.owasp.org/" target="_blank">OWASP Cheat Sheet Series</a></li>
+        <li><a href="https://snyk.io/" target="_blank">Snyk - Security Scanner</a></li>
+        <li><a href="https://securityheaders.com/" target="_blank">Security Headers Checker</a></li>
+        <li><a href="https://observatory.mozilla.org/" target="_blank">Mozilla Observatory</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="git_fundamentals.html" class="btn btn-primary">Next: Learn Git Fundamentals →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tail Recursion vs Head Recursion - DSA Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🔄 Tail Recursion vs Head Recursion</h1>
+    <p>Understand the differences between two types of recursion calls</p>
+    <div style="margin-top: 15px;">
+      
+      <a href="index.html" class="nav-link">Back to Roadmap</a>
+      <a href="recursion_vs_iterative.html" class="nav-link">Next: Recursion vs Iterative →</a>
+    </div>
+  </div>
+
+  <div class="content">
+    <h2>🎯 What is Tail Recursion?</h2>
+    <p>Tail recursion occurs when the recursive call is the last statement in the function, allowing some compilers/interpreters to optimize and reuse stack frames.</p>
+
+    <div class="algorithm-explanation">
+      <h4>Tail Recursion Example</h4>
+      <div class="code-block">
+<pre>// Tail Recursion - factorial calculation
+int tailFactorial(int n, int acc = 1) {
+  if (n == 0) return acc;
+  return tailFactorial(n - 1, n * acc); // Recursive call is last
+}</pre>
+      </div>
+    </div>
+
+    <h2>🎯 What is Head Recursion?</h2>
+    <p>Head recursion is when the recursive call is made before any other computation in the function, causing additional operations after the recursion returns.</p>
+
+    <div class="algorithm-explanation">
+      <h4>Head Recursion Example</h4>
+      <div class="code-block">
+<pre>// Head Recursion - factorial calculation
+int headFactorial(int n) {
+  if (n == 0) return 1;
+  int res = headFactorial(n - 1);
+  return n * res; // Operation after recursive call
+}</pre>
+      </div>
+    </div>
+
+    <h3>✅ Differences Summary</h3>
+    <ul>
+      <li>Tail recursion’s recursive call is last, head recursion has calls before other operations</li>
+      <li>Tail recursion can be optimized to avoid growing stack, head recursion cannot</li>
+      <li>Tail recursion often uses an accumulator for intermediate results</li>
+      <li>Both yield the same results but with different stack behavior</li>
+    </ul>
+
+    <div class="tip">
+      <strong>🎯 Practice Exercise:</strong> Convert a head recursive function to tail recursive for optimization.
+    </div>
+
+    <div style="margin-top: 40px; text-align: center;">
+      
+      <a href="recursion_vs_iterative.html" class="btn btn-primary" style="margin-left: 20px;">Next: Recursion vs Iterative</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

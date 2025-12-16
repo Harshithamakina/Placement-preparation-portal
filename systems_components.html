@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Systems Components - API Design, Rate Limiting & Authentication</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .component-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #007bff; }
+    .security-pattern { background: #f8d7da; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    .architecture-diagram { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; text-align: center; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .api-example { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🛠️ Systems Components</h1>
+      <p>Core building blocks for scalable systems</p>
+      <div style="margin-top: 15px;">
+        <a href="microservices_monoliths_clientserver.html" class="nav-link">← Previous: Microservices & Monoliths</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="case_studies.html" class="nav-link">Next: Case Studies →</a>
+      </div>
+        </div>
+        <div style="margin-top: 40px; text-align: center;">
+            <a href="system_design.html" class="btn btn-primary">Back to Roadmap</a>
+        </div>
+
+    <div class="content">
+      <h2>🎯 Systems Components Overview</h2>
+      <p>Systems components are the fundamental building blocks that enable scalable, secure, and maintainable applications. This includes API design, rate limiting, authentication, and other essential services.</p>
+
+      <div class="architecture-diagram">
+        <h4>📊 System Components Architecture</h4>
+        <p><strong>Client</strong> → <strong>API Gateway</strong> → <strong>Rate Limiter</strong> → <strong>Auth Service</strong> → <strong>Business Logic</strong> → <strong>Database</strong></p>
+        <p>Each component plays a crucial role in system reliability and security</p>
+      </div>
+
+      <h3>🌐 API Design</h3>
+      <p>Well-designed APIs are the foundation of modern applications, enabling communication between services and providing a consistent interface for clients.</p>
+
+      <div class="component-pattern">
+        <h4>RESTful API Design Principles</h4>
+        <div class="code-block">
+<pre>// RESTful API Design Example
+const express = require('express');
+const app = express();
+
+class UserAPI {
+    constructor() {
+        this.setupMiddleware();
+        this.setupRoutes();
+    }
+    
+    setupMiddleware() {
+        // JSON parsing
+        app.use(express.json());
+        
+        // CORS handling
+        app.use((req, res, next) => {
+            res.header('Access-Control-Allow-Origin', '*');
+            res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+            res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+            next();
+        });
+        
+        // Request logging
+        app.use((req, res, next) => {
+            console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+            next();
+        });
+    }
+    
+    setupRoutes() {
+        // GET /api/v1/users - List users with pagination
+        app.get('/api/v1/users', async (req, res) => {
+            try {
+                const { page = 1, limit = 10, sort = 'createdAt', order = 'desc' } = req.query;
+                
+                const users = await this.getUsers({
+                    page: parseInt(page),
+                    limit: parseInt(limit),
+                    sort,
+                    order
+                });
+                
+                res.json({
+                    data: users,
+                    pagination: {
+                        page: parseInt(page),
+                        limit: parseInt(limit),
+                        total: users.length,
+                        hasNext: users.length === parseInt(limit)
+                    }
+                });
+            } catch (error) {
+                res.status(500).json({ error: 'Internal server error' });
+            }
+        });
+        
+        // GET /api/v1/users/:id - Get specific user
+        app.get('/api/v1/users/:id', async (req, res) => {
+            try {
+                const user = await this.getUserById(req.params.id);
+                if (!user) {
+                    return res.status(404).json({ error: 'User not found' });
+                }
+                res.json({ data: user });
+            } catch (error) {
+                res.status(500).json({ error: 'Internal server error' });
+            }
+        });
+        
+        // POST /api/v1/users - Create new user
+        app.post('/api/v1/users', async (req, res) => {
+            try {
+                const { name, email, password } = req.body;
+                
+                // Validation
+                if (!name || !email || !password) {
+                    return res.status(400).json({ 
+                        error: 'Missing required fields',
+                        required: ['name', 'email', 'password']
+                    });
+                }
+                
+                // Email validation
+                if (!this.isValidEmail(email)) {
+                    return res.status(400).json({ error: 'Invalid email format' });
+                }
+                
+                const user = await this.createUser({ name, email, password });
+                res.status(201).json({ data: user });
+            } catch (error) {
+                if (error.code === 'DUPLICATE_EMAIL') {
+                    res.status(409).json({ error: 'Email already exists' });
+                } else {
+                    res.status(500).json({ error: 'Internal server error' });
+                }
+            }
+        });
+        
+        // PUT /api/v1/users/:id - Update user
+        app.put('/api/v1/users/:id', async (req, res) => {
+            try {
+                const user = await this.updateUser(req.params.id, req.body);
+                if (!user) {
+                    return res.status(404).json({ error: 'User not found' });
+                }
+                res.json({ data: user });
+            } catch (error) {
+                res.status(500).json({ error: 'Internal server error' });
+            }
+        });
+        
+        // DELETE /api/v1/users/:id - Delete user
+        app.delete('/api/v1/users/:id', async (req, res) => {
+            try {
+                const deleted = await this.deleteUser(req.params.id);
+                if (!deleted) {
+                    return res.status(404).json({ error: 'User not found' });
+                }
+                res.status(204).send();
+            } catch (error) {
+                res.status(500).json({ error: 'Internal server error' });
+            }
+        });
+    }
+    
+    isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+    
+    async getUsers(options) {
+        // Implementation for getting users with pagination
+        return [];
+    }
+    
+    async getUserById(id) {
+        // Implementation for getting user by ID
+        return null;
+    }
+    
+    async createUser(userData) {
+        // Implementation for creating user
+        return userData;
+    }
+    
+    async updateUser(id, userData) {
+        // Implementation for updating user
+        return userData;
+    }
+    
+    async deleteUser(id) {
+        // Implementation for deleting user
+        return true;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="component-pattern">
+        <h4>API Versioning Strategies</h4>
+        <div class="code-block">
+<pre>// API Versioning Implementation
+class APIVersioning {
+    constructor() {
+        this.versions = new Map();
+        this.setupVersions();
+    }
+    
+    setupVersions() {
+        // Version 1 - Basic functionality
+        this.versions.set('v1', {
+            users: new UserServiceV1(),
+            orders: new OrderServiceV1(),
+            products: new ProductServiceV1()
+        });
+        
+        // Version 2 - Enhanced features
+        this.versions.set('v2', {
+            users: new UserServiceV2(),
+            orders: new OrderServiceV2(),
+            products: new ProductServiceV2()
+        });
+    }
+    
+    getVersion(version) {
+        return this.versions.get(version) || this.versions.get('v1');
+    }
+    
+    // URL-based versioning: /api/v1/users, /api/v2/users
+    setupURLVersioning(app) {
+        app.use('/api/v1', this.createRouter('v1'));
+        app.use('/api/v2', this.createRouter('v2'));
+    }
+    
+    // Header-based versioning: Accept: application/vnd.api+json;version=1
+    setupHeaderVersioning(app) {
+        app.use('/api', (req, res, next) => {
+            const version = req.headers['accept']?.match(/version=(\d+)/)?.[1] || '1';
+            req.apiVersion = `v${version}`;
+            next();
+        });
+    }
+    
+    // Query parameter versioning: /api/users?version=1
+    setupQueryVersioning(app) {
+        app.use('/api', (req, res, next) => {
+            const version = req.query.version || '1';
+            req.apiVersion = `v${version}`;
+            next();
+        });
+    }
+}
+
+// Backward Compatibility Example
+class UserServiceV2 extends UserServiceV1 {
+    async getUser(id) {
+        const user = await super.getUser(id);
+        
+        // Add new fields for v2
+        if (user) {
+            user.profile = await this.getUserProfile(id);
+            user.preferences = await this.getUserPreferences(id);
+            user.lastLogin = await this.getLastLogin(id);
+        }
+        
+        return user;
+    }
+    
+    // New v2 endpoint
+    async getUserWithAnalytics(id) {
+        const user = await this.getUser(id);
+        if (user) {
+            user.analytics = {
+                totalOrders: await this.getTotalOrders(id),
+                averageOrderValue: await this.getAverageOrderValue(id),
+                lastActivity: await this.getLastActivity(id)
+            };
+        }
+        return user;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🚦 Rate Limiting</h3>
+      <p>Rate limiting protects your system from abuse, ensures fair usage, and maintains system stability under high load.</p>
+
+      <div class="component-pattern">
+        <h4>Token Bucket Rate Limiting</h4>
+        <div class="code-block">
+<pre>// Token Bucket Rate Limiter
+class TokenBucketRateLimiter {
+    constructor(capacity, refillRate, refillPeriod = 1000) {
+        this.capacity = capacity;           // Maximum tokens
+        this.refillRate = refillRate;       // Tokens added per period
+        this.refillPeriod = refillPeriod;   // Period in milliseconds
+        this.buckets = new Map();           // User buckets
+    }
+    
+    isAllowed(userId, tokens = 1) {
+        const now = Date.now();
+        let bucket = this.buckets.get(userId);
+        
+        if (!bucket) {
+            bucket = {
+                tokens: this.capacity,
+                lastRefill: now
+            };
+            this.buckets.set(userId, bucket);
+        }
+        
+        // Refill tokens based on time elapsed
+        const timeElapsed = now - bucket.lastRefill;
+        const tokensToAdd = Math.floor(timeElapsed / this.refillPeriod) * this.refillRate;
+        
+        if (tokensToAdd > 0) {
+            bucket.tokens = Math.min(this.capacity, bucket.tokens + tokensToAdd);
+            bucket.lastRefill = now;
+        }
+        
+        // Check if enough tokens available
+        if (bucket.tokens >= tokens) {
+            bucket.tokens -= tokens;
+            return {
+                allowed: true,
+                remaining: bucket.tokens,
+                resetTime: now + this.refillPeriod
+            };
+        } else {
+            return {
+                allowed: false,
+                remaining: bucket.tokens,
+                resetTime: now + this.refillPeriod
+            };
+        }
+    }
+    
+    // Clean up old buckets
+    cleanup() {
+        const now = Date.now();
+        const maxAge = 24 * 60 * 60 * 1000; // 24 hours
+        
+        for (const [userId, bucket] of this.buckets.entries()) {
+            if (now - bucket.lastRefill > maxAge) {
+                this.buckets.delete(userId);
+            }
+        }
+    }
+}
+
+// Sliding Window Rate Limiter
+class SlidingWindowRateLimiter {
+    constructor(windowSize, maxRequests) {
+        this.windowSize = windowSize;       // Window size in milliseconds
+        this.maxRequests = maxRequests;     // Maximum requests per window
+        this.requests = new Map();          // User request timestamps
+    }
+    
+    isAllowed(userId) {
+        const now = Date.now();
+        const windowStart = now - this.windowSize;
+        
+        let userRequests = this.requests.get(userId) || [];
+        
+        // Remove old requests outside the window
+        userRequests = userRequests.filter(timestamp => timestamp > windowStart);
+        
+        // Check if under limit
+        if (userRequests.length < this.maxRequests) {
+            userRequests.push(now);
+            this.requests.set(userId, userRequests);
+            return {
+                allowed: true,
+                remaining: this.maxRequests - userRequests.length,
+                resetTime: now + this.windowSize
+            };
+        } else {
+            return {
+                allowed: false,
+                remaining: 0,
+                resetTime: userRequests[0] + this.windowSize
+            };
+        }
+    }
+}
+
+// Express.js Rate Limiting Middleware
+class RateLimitMiddleware {
+    constructor(options = {}) {
+        this.limiter = new TokenBucketRateLimiter(
+            options.capacity || 100,
+            options.refillRate || 10,
+            options.refillPeriod || 1000
+        );
+        
+        this.keyGenerator = options.keyGenerator || ((req) => req.ip);
+        this.skipSuccessfulRequests = options.skipSuccessfulRequests || false;
+        this.skipFailedRequests = options.skipFailedRequests || false;
+    }
+    
+    middleware() {
+        return (req, res, next) => {
+            const key = this.keyGenerator(req);
+            const result = this.limiter.isAllowed(key);
+            
+            // Set rate limit headers
+            res.set({
+                'X-RateLimit-Limit': this.limiter.capacity,
+                'X-RateLimit-Remaining': result.remaining,
+                'X-RateLimit-Reset': new Date(result.resetTime).toISOString()
+            });
+            
+            if (result.allowed) {
+                next();
+            } else {
+                res.status(429).json({
+                    error: 'Too Many Requests',
+                    message: 'Rate limit exceeded',
+                    retryAfter: Math.ceil((result.resetTime - Date.now()) / 1000)
+                });
+            }
+        };
+    }
+}
+
+// Usage
+const rateLimiter = new RateLimitMiddleware({
+    capacity: 100,        // 100 requests
+    refillRate: 10,       // 10 requests per second
+    refillPeriod: 1000,   // 1 second
+    keyGenerator: (req) => req.user?.id || req.ip
+});
+
+app.use('/api/', rateLimiter.middleware());</pre>
+        </div>
+      </div>
+
+      <div class="component-pattern">
+        <h4>Redis-based Distributed Rate Limiting</h4>
+        <div class="code-block">
+<pre>// Redis-based Rate Limiter for Distributed Systems
+const redis = require('redis');
+
+class RedisRateLimiter {
+    constructor(redisClient) {
+        this.redis = redisClient;
+    }
+    
+    async isAllowed(key, limit, window) {
+        const now = Date.now();
+        const windowStart = now - window;
+        
+        // Use Redis pipeline for atomic operations
+        const pipeline = this.redis.pipeline();
+        
+        // Remove old entries
+        pipeline.zremrangebyscore(key, 0, windowStart);
+        
+        // Count current requests
+        pipeline.zcard(key);
+        
+        // Add current request
+        pipeline.zadd(key, now, `${now}-${Math.random()}`);
+        
+        // Set expiration
+        pipeline.expire(key, Math.ceil(window / 1000));
+        
+        const results = await pipeline.exec();
+        const currentCount = results[1][1];
+        
+        if (currentCount < limit) {
+            return {
+                allowed: true,
+                remaining: limit - currentCount - 1,
+                resetTime: now + window
+            };
+        } else {
+            return {
+                allowed: false,
+                remaining: 0,
+                resetTime: now + window
+            };
+        }
+    }
+    
+    async getRemaining(key, limit, window) {
+        const now = Date.now();
+        const windowStart = now - window;
+        
+        // Clean old entries and count
+        await this.redis.zremrangebyscore(key, 0, windowStart);
+        const count = await this.redis.zcard(key);
+        
+        return Math.max(0, limit - count);
+    }
+}
+
+// Advanced Rate Limiting with Different Strategies
+class AdvancedRateLimiter {
+    constructor(redisClient) {
+        this.redis = redisClient;
+        this.strategies = {
+            fixed: new FixedWindowRateLimiter(redisClient),
+            sliding: new SlidingWindowRateLimiter(redisClient),
+            tokenBucket: new TokenBucketRateLimiter(redisClient)
+        };
+    }
+    
+    async isAllowed(userId, strategy = 'sliding', options = {}) {
+        const defaultOptions = {
+            limit: 100,
+            window: 60000, // 1 minute
+            capacity: 100,
+            refillRate: 10
+        };
+        
+        const config = { ...defaultOptions, ...options };
+        
+        switch (strategy) {
+            case 'fixed':
+                return await this.strategies.fixed.isAllowed(userId, config.limit, config.window);
+            case 'sliding':
+                return await this.strategies.sliding.isAllowed(userId, config.limit, config.window);
+            case 'tokenBucket':
+                return await this.strategies.tokenBucket.isAllowed(userId, config.capacity, config.refillRate);
+            default:
+                throw new Error('Unknown rate limiting strategy');
+        }
+    }
+}
+
+// Rate Limiting by User Tier
+class TieredRateLimiter {
+    constructor(redisClient) {
+        this.redis = redisClient;
+        this.tiers = {
+            free: { limit: 100, window: 60000 },
+            premium: { limit: 1000, window: 60000 },
+            enterprise: { limit: 10000, window: 60000 }
+        };
+    }
+    
+    async isAllowed(userId, userTier = 'free') {
+        const tierConfig = this.tiers[userTier];
+        if (!tierConfig) {
+            throw new Error('Invalid user tier');
+        }
+        
+        const key = `rate_limit:${userTier}:${userId}`;
+        return await this.redisRateLimiter.isAllowed(key, tierConfig.limit, tierConfig.window);
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🔐 Authentication Systems</h3>
+      <p>Authentication systems verify user identity and control access to resources, ensuring security and proper authorization.</p>
+
+      <div class="security-pattern">
+        <h4>JWT-based Authentication</h4>
+        <div class="code-block">
+<pre>// JWT Authentication Service
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+
+class JWTAuthService {
+    constructor(secretKey, options = {}) {
+        this.secretKey = secretKey;
+        this.options = {
+            expiresIn: '24h',
+            issuer: 'my-app',
+            audience: 'my-app-users',
+            ...options
+        };
+    }
+    
+    async generateToken(user) {
+        const payload = {
+            userId: user.id,
+            email: user.email,
+            role: user.role,
+            permissions: user.permissions || []
+        };
+        
+        return jwt.sign(payload, this.secretKey, {
+            expiresIn: this.options.expiresIn,
+            issuer: this.options.issuer,
+            audience: this.options.audience
+        });
+    }
+    
+    async verifyToken(token) {
+        try {
+            const decoded = jwt.verify(token, this.secretKey, {
+                issuer: this.options.issuer,
+                audience: this.options.audience
+            });
+            return decoded;
+        } catch (error) {
+            throw new Error('Invalid token');
+        }
+    }
+    
+    async hashPassword(password) {
+        const saltRounds = 12;
+        return await bcrypt.hash(password, saltRounds);
+    }
+    
+    async verifyPassword(password, hashedPassword) {
+        return await bcrypt.compare(password, hashedPassword);
+    }
+    
+    async authenticate(email, password) {
+        // Get user from database
+        const user = await this.getUserByEmail(email);
+        if (!user) {
+            throw new Error('Invalid credentials');
+        }
+        
+        // Verify password
+        const isValidPassword = await this.verifyPassword(password, user.password);
+        if (!isValidPassword) {
+            throw new Error('Invalid credentials');
+        }
+        
+        // Generate token
+        const token = await this.generateToken(user);
+        
+        return {
+            user: {
+                id: user.id,
+                email: user.email,
+                name: user.name,
+                role: user.role
+            },
+            token
+        };
+    }
+    
+    async refreshToken(refreshToken) {
+        try {
+            const decoded = jwt.verify(refreshToken, this.secretKey);
+            const user = await this.getUserById(decoded.userId);
+            
+            if (!user) {
+                throw new Error('User not found');
+            }
+            
+            return await this.generateToken(user);
+        } catch (error) {
+            throw new Error('Invalid refresh token');
+        }
+    }
+}
+
+// Express.js Authentication Middleware
+class AuthMiddleware {
+    constructor(authService) {
+        this.authService = authService;
+    }
+    
+    authenticate() {
+        return async (req, res, next) => {
+            try {
+                const authHeader = req.headers.authorization;
+                if (!authHeader || !authHeader.startsWith('Bearer ')) {
+                    return res.status(401).json({ error: 'No token provided' });
+                }
+                
+                const token = authHeader.substring(7);
+                const decoded = await this.authService.verifyToken(token);
+                
+                req.user = decoded;
+                next();
+            } catch (error) {
+                res.status(401).json({ error: 'Invalid token' });
+            }
+        };
+    }
+    
+    authorize(requiredPermissions = []) {
+        return (req, res, next) => {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Authentication required' });
+            }
+            
+            const userPermissions = req.user.permissions || [];
+            const hasPermission = requiredPermissions.every(permission => 
+                userPermissions.includes(permission)
+            );
+            
+            if (!hasPermission) {
+                return res.status(403).json({ error: 'Insufficient permissions' });
+            }
+            
+            next();
+        };
+    }
+    
+    requireRole(requiredRole) {
+        return (req, res, next) => {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Authentication required' });
+            }
+            
+            if (req.user.role !== requiredRole) {
+                return res.status(403).json({ error: 'Insufficient role' });
+            }
+            
+            next();
+        };
+    }
+}
+
+// Usage
+const authService = new JWTAuthService(process.env.JWT_SECRET);
+const authMiddleware = new AuthMiddleware(authService);
+
+// Protected routes
+app.get('/api/profile', authMiddleware.authenticate(), (req, res) => {
+    res.json({ user: req.user });
+});
+
+app.delete('/api/users/:id', 
+    authMiddleware.authenticate(),
+    authMiddleware.requireRole('admin'),
+    (req, res) => {
+        // Delete user logic
+    }
+);
+
+app.get('/api/admin/stats',
+    authMiddleware.authenticate(),
+    authMiddleware.authorize(['read:stats']),
+    (req, res) => {
+        // Admin stats logic
+    }
+);</pre>
+        </div>
+      </div>
+
+      <div class="security-pattern">
+        <h4>OAuth 2.0 Implementation</h4>
+        <div class="code-block">
+<pre>// OAuth 2.0 Authorization Server
+class OAuth2Server {
+    constructor() {
+        this.clients = new Map();
+        this.authorizationCodes = new Map();
+        this.accessTokens = new Map();
+        this.refreshTokens = new Map();
+    }
+    
+    registerClient(clientInfo) {
+        const client = {
+            id: clientInfo.clientId,
+            secret: clientInfo.clientSecret,
+            redirectUris: clientInfo.redirectUris,
+            scopes: clientInfo.scopes || ['read', 'write'],
+            grants: clientInfo.grants || ['authorization_code', 'refresh_token']
+        };
+        
+        this.clients.set(client.id, client);
+        return client;
+    }
+    
+    // Authorization Code Flow
+    async authorize(clientId, userId, scopes, redirectUri) {
+        const client = this.clients.get(clientId);
+        if (!client) {
+            throw new Error('Invalid client');
+        }
+        
+        if (!client.redirectUris.includes(redirectUri)) {
+            throw new Error('Invalid redirect URI');
+        }
+        
+        // Generate authorization code
+        const authCode = this.generateCode();
+        this.authorizationCodes.set(authCode, {
+            clientId,
+            userId,
+            scopes,
+            redirectUri,
+            expiresAt: Date.now() + 600000 // 10 minutes
+        });
+        
+        return authCode;
+    }
+    
+    async exchangeCodeForToken(code, clientId, clientSecret, redirectUri) {
+        const authCodeData = this.authorizationCodes.get(code);
+        if (!authCodeData) {
+            throw new Error('Invalid authorization code');
+        }
+        
+        if (authCodeData.clientId !== clientId) {
+            throw new Error('Invalid client');
+        }
+        
+        if (authCodeData.redirectUri !== redirectUri) {
+            throw new Error('Invalid redirect URI');
+        }
+        
+        if (Date.now() > authCodeData.expiresAt) {
+            throw new Error('Authorization code expired');
+        }
+        
+        // Remove used authorization code
+        this.authorizationCodes.delete(code);
+        
+        // Generate access token
+        const accessToken = this.generateToken();
+        const refreshToken = this.generateToken();
+        
+        this.accessTokens.set(accessToken, {
+            clientId,
+            userId: authCodeData.userId,
+            scopes: authCodeData.scopes,
+            expiresAt: Date.now() + 3600000 // 1 hour
+        });
+        
+        this.refreshTokens.set(refreshToken, {
+            clientId,
+            userId: authCodeData.userId,
+            scopes: authCodeData.scopes,
+            expiresAt: Date.now() + 2592000000 // 30 days
+        });
+        
+        return {
+            access_token: accessToken,
+            token_type: 'Bearer',
+            expires_in: 3600,
+            refresh_token: refreshToken,
+            scope: authCodeData.scopes.join(' ')
+        };
+    }
+    
+    async refreshAccessToken(refreshToken, clientId, clientSecret) {
+        const refreshTokenData = this.refreshTokens.get(refreshToken);
+        if (!refreshTokenData) {
+            throw new Error('Invalid refresh token');
+        }
+        
+        if (refreshTokenData.clientId !== clientId) {
+            throw new Error('Invalid client');
+        }
+        
+        if (Date.now() > refreshTokenData.expiresAt) {
+            throw new Error('Refresh token expired');
+        }
+        
+        // Generate new access token
+        const newAccessToken = this.generateToken();
+        this.accessTokens.set(newAccessToken, {
+            clientId,
+            userId: refreshTokenData.userId,
+            scopes: refreshTokenData.scopes,
+            expiresAt: Date.now() + 3600000 // 1 hour
+        });
+        
+        return {
+            access_token: newAccessToken,
+            token_type: 'Bearer',
+            expires_in: 3600,
+            scope: refreshTokenData.scopes.join(' ')
+        };
+    }
+    
+    async validateToken(token) {
+        const tokenData = this.accessTokens.get(token);
+        if (!tokenData) {
+            throw new Error('Invalid token');
+        }
+        
+        if (Date.now() > tokenData.expiresAt) {
+            this.accessTokens.delete(token);
+            throw new Error('Token expired');
+        }
+        
+        return tokenData;
+    }
+    
+    generateCode() {
+        return Math.random().toString(36).substring(2, 15) + 
+               Math.random().toString(36).substring(2, 15);
+    }
+    
+    generateToken() {
+        return Math.random().toString(36).substring(2, 15) + 
+               Math.random().toString(36).substring(2, 15) +
+               Math.random().toString(36).substring(2, 15);
+    }
+}
+
+// OAuth 2.0 Middleware
+class OAuth2Middleware {
+    constructor(oauthServer) {
+        this.oauthServer = oauthServer;
+    }
+    
+    authenticate() {
+        return async (req, res, next) => {
+            try {
+                const authHeader = req.headers.authorization;
+                if (!authHeader || !authHeader.startsWith('Bearer ')) {
+                    return res.status(401).json({ error: 'No token provided' });
+                }
+                
+                const token = authHeader.substring(7);
+                const tokenData = await this.oauthServer.validateToken(token);
+                
+                req.user = {
+                    id: tokenData.userId,
+                    clientId: tokenData.clientId,
+                    scopes: tokenData.scopes
+                };
+                
+                next();
+            } catch (error) {
+                res.status(401).json({ error: error.message });
+            }
+        };
+    }
+    
+    requireScope(requiredScope) {
+        return (req, res, next) => {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Authentication required' });
+            }
+            
+            if (!req.user.scopes.includes(requiredScope)) {
+                return res.status(403).json({ error: 'Insufficient scope' });
+            }
+            
+            next();
+        };
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🛡️ API Gateway</h3>
+      <p>API Gateways provide a single entry point for client requests, handling routing, authentication, rate limiting, and other cross-cutting concerns.</p>
+
+      <div class="component-pattern">
+        <h4>API Gateway Implementation</h4>
+        <div class="code-block">
+<pre>// API Gateway with Express.js
+class APIGateway {
+    constructor() {
+        this.services = new Map();
+        this.middleware = [];
+        this.setupServices();
+    }
+    
+    setupServices() {
+        // Register microservices
+        this.services.set('user-service', {
+            url: process.env.USER_SERVICE_URL || 'http://localhost:3001',
+            healthCheck: '/health',
+            timeout: 5000
+        });
+        
+        this.services.set('order-service', {
+            url: process.env.ORDER_SERVICE_URL || 'http://localhost:3002',
+            healthCheck: '/health',
+            timeout: 5000
+        });
+        
+        this.services.set('product-service', {
+            url: process.env.PRODUCT_SERVICE_URL || 'http://localhost:3003',
+            healthCheck: '/health',
+            timeout: 5000
+        });
+    }
+    
+    // Route requests to appropriate services
+    route(serviceName, path) {
+        return async (req, res) => {
+            try {
+                const service = this.services.get(serviceName);
+                if (!service) {
+                    return res.status(404).json({ error: 'Service not found' });
+                }
+                
+                // Check service health
+                const isHealthy = await this.checkServiceHealth(service);
+                if (!isHealthy) {
+                    return res.status(503).json({ error: 'Service unavailable' });
+                }
+                
+                // Forward request to service
+                const response = await this.forwardRequest(service, path, req);
+                
+                // Forward response to client
+                res.status(response.status).json(response.data);
+            } catch (error) {
+                console.error('Gateway error:', error);
+                res.status(500).json({ error: 'Internal server error' });
+            }
+        };
+    }
+    
+    async forwardRequest(service, path, req) {
+        const url = `${service.url}${path}`;
+        const options = {
+            method: req.method,
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': req.headers.authorization,
+                'X-User-ID': req.user?.id,
+                'X-Request-ID': req.headers['x-request-id'] || this.generateRequestId()
+            },
+            timeout: service.timeout
+        };
+        
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+            options.body = JSON.stringify(req.body);
+        }
+        
+        const response = await fetch(url, options);
+        const data = await response.json();
+        
+        return {
+            status: response.status,
+            data
+        };
+    }
+    
+    async checkServiceHealth(service) {
+        try {
+            const response = await fetch(`${service.url}${service.healthCheck}`, {
+                timeout: 2000
+            });
+            return response.ok;
+        } catch (error) {
+            return false;
+        }
+    }
+    
+    generateRequestId() {
+        return Math.random().toString(36).substring(2, 15);
+    }
+    
+    // Circuit Breaker for service calls
+    setupCircuitBreaker(serviceName) {
+        const service = this.services.get(serviceName);
+        if (!service) return;
+        
+        service.circuitBreaker = {
+            state: 'CLOSED', // CLOSED, OPEN, HALF_OPEN
+            failureCount: 0,
+            failureThreshold: 5,
+            timeout: 60000, // 1 minute
+            lastFailureTime: null
+        };
+    }
+    
+    async callWithCircuitBreaker(serviceName, operation) {
+        const service = this.services.get(serviceName);
+        const breaker = service.circuitBreaker;
+        
+        if (breaker.state === 'OPEN') {
+            if (Date.now() - breaker.lastFailureTime > breaker.timeout) {
+                breaker.state = 'HALF_OPEN';
+            } else {
+                throw new Error('Circuit breaker is OPEN');
+            }
+        }
+        
+        try {
+            const result = await operation();
+            this.onSuccess(breaker);
+            return result;
+        } catch (error) {
+            this.onFailure(breaker);
+            throw error;
+        }
+    }
+    
+    onSuccess(breaker) {
+        breaker.failureCount = 0;
+        breaker.state = 'CLOSED';
+    }
+    
+    onFailure(breaker) {
+        breaker.failureCount++;
+        breaker.lastFailureTime = Date.now();
+        
+        if (breaker.failureCount >= breaker.failureThreshold) {
+            breaker.state = 'OPEN';
+        }
+    }
+}
+
+// Usage
+const gateway = new APIGateway();
+
+// Route user service requests
+app.use('/api/users/*', 
+    authMiddleware.authenticate(),
+    gateway.route('user-service', '/api/users')
+);
+
+// Route order service requests
+app.use('/api/orders/*',
+    authMiddleware.authenticate(),
+    authMiddleware.requireScope('orders'),
+    gateway.route('order-service', '/api/orders')
+);
+
+// Route product service requests
+app.use('/api/products/*',
+    gateway.route('product-service', '/api/products')
+);</pre>
+        </div>
+      </div>
+
+      <h3>📊 Monitoring and Observability</h3>
+
+      <div class="component-pattern">
+        <h4>API Monitoring and Metrics</h4>
+        <div class="code-block">
+<pre>// API Monitoring Service
+class APIMonitoring {
+    constructor() {
+        this.metrics = {
+            requests: 0,
+            errors: 0,
+            responseTime: [],
+            statusCodes: new Map()
+        };
+        this.startTime = Date.now();
+    }
+    
+    recordRequest(req, res, responseTime) {
+        this.metrics.requests++;
+        this.metrics.responseTime.push(responseTime);
+        
+        // Record status code
+        const statusCode = res.statusCode;
+        this.metrics.statusCodes.set(statusCode, 
+            (this.metrics.statusCodes.get(statusCode) || 0) + 1
+        );
+        
+        // Record error
+        if (statusCode >= 400) {
+            this.metrics.errors++;
+        }
+        
+        // Log request details
+        console.log(JSON.stringify({
+            timestamp: new Date().toISOString(),
+            method: req.method,
+            path: req.path,
+            statusCode: statusCode,
+            responseTime: responseTime,
+            userAgent: req.headers['user-agent'],
+            ip: req.ip
+        }));
+    }
+    
+    getMetrics() {
+        const uptime = Date.now() - this.startTime;
+        const avgResponseTime = this.metrics.responseTime.length > 0
+            ? this.metrics.responseTime.reduce((a, b) => a + b, 0) / this.metrics.responseTime.length
+            : 0;
+        
+        const errorRate = this.metrics.requests > 0
+            ? (this.metrics.errors / this.metrics.requests) * 100
+            : 0;
+        
+        return {
+            uptime,
+            requests: this.metrics.requests,
+            errors: this.metrics.errors,
+            errorRate: errorRate.toFixed(2) + '%',
+            averageResponseTime: avgResponseTime.toFixed(2) + 'ms',
+            statusCodes: Object.fromEntries(this.metrics.statusCodes),
+            requestsPerSecond: (this.metrics.requests / (uptime / 1000)).toFixed(2)
+        };
+    }
+    
+    // Health check endpoint
+    healthCheck() {
+        const metrics = this.getMetrics();
+        const isHealthy = metrics.errorRate < 5 && metrics.averageResponseTime < 1000;
+        
+        return {
+            status: isHealthy ? 'healthy' : 'unhealthy',
+            timestamp: new Date().toISOString(),
+            metrics
+        };
+    }
+}
+
+// Monitoring middleware
+class MonitoringMiddleware {
+    constructor() {
+        this.monitoring = new APIMonitoring();
+    }
+    
+    middleware() {
+        return (req, res, next) => {
+            const startTime = Date.now();
+            
+            res.on('finish', () => {
+                const responseTime = Date.now() - startTime;
+                this.monitoring.recordRequest(req, res, responseTime);
+            });
+            
+            next();
+        };
+    }
+    
+    getMetrics() {
+        return this.monitoring.getMetrics();
+    }
+    
+    healthCheck() {
+        return this.monitoring.healthCheck();
+    }
+}
+
+// Usage
+const monitoring = new MonitoringMiddleware();
+
+app.use(monitoring.middleware());
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+    const health = monitoring.healthCheck();
+    res.status(health.status === 'healthy' ? 200 : 503).json(health);
+});
+
+// Metrics endpoint
+app.get('/metrics', (req, res) => {
+    res.json(monitoring.getMetrics());
+});</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>API Design:</strong> Follow RESTful principles, use proper HTTP methods, implement versioning</li>
+        <li><strong>Rate Limiting:</strong> Implement multiple strategies, use Redis for distributed systems</li>
+        <li><strong>Authentication:</strong> Use JWT for stateless auth, implement OAuth 2.0 for third-party access</li>
+        <li><strong>API Gateway:</strong> Centralize cross-cutting concerns, implement circuit breakers</li>
+        <li><strong>Monitoring:</strong> Track metrics, implement health checks, use distributed tracing</li>
+        <li><strong>Security:</strong> Validate inputs, sanitize outputs, implement proper error handling</li>
+        <li><strong>Documentation:</strong> Maintain up-to-date API documentation, use OpenAPI/Swagger</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Design a complete API system with authentication, rate limiting, and monitoring. Implement user registration, login, profile management, and admin functions. Add rate limiting by user tier, JWT authentication, and comprehensive monitoring. Include API versioning and proper error handling.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://restfulapi.net/" target="_blank">RESTful API Design</a></li>
+        <li><a href="https://jwt.io/" target="_blank">JWT.io</a></li>
+        <li><a href="https://oauth.net/2/" target="_blank">OAuth 2.0</a></li>
+        <li><a href="https://expressjs.com/" target="_blank">Express.js</a></li>
+        <li><a href="https://redis.io/" target="_blank">Redis</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="case_studies.html" class="btn btn-primary">Next: Learn Case Studies →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

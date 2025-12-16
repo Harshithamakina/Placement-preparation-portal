@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rate Limiting - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .rate-limit-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    .comparison-table { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .pros, .cons { padding: 15px; border-radius: 8px; }
+    .pros { background: #d4edda; border-left: 4px solid #28a745; }
+    .cons { background: #f8d7da; border-left: 4px solid #dc3545; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🚦 Rate Limiting</h1>
+      <p>Protect your system from abuse and ensure fair usage</p>
+      <div style="margin-top: 15px;">
+        <a href="api_design.html" class="nav-link">← Previous: API Design</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="authentication_systems.html" class="nav-link">Next: Authentication Systems →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 Rate Limiting Overview</h2>
+      <p>Rate limiting is a technique to control the rate of requests sent or received by a client or service. It helps protect systems from abuse, ensures fair usage, and maintains system stability under high load.</p>
+
+      <div class="algorithm-explanation">
+        <h4>📊 Why Rate Limiting is Important</h4>
+        <ul>
+          <li><strong>Prevent Abuse:</strong> Stop malicious users from overwhelming your system</li>
+          <li><strong>Fair Usage:</strong> Ensure all users get equal access to resources</li>
+          <li><strong>Cost Control:</strong> Prevent unexpected costs from excessive API usage</li>
+          <li><strong>System Stability:</strong> Maintain performance under high load</li>
+          <li><strong>DDoS Protection:</strong> Mitigate distributed denial-of-service attacks</li>
+        </ul>
+      </div>
+
+      <h3>🪣 Token Bucket Algorithm</h3>
+      <p>The Token Bucket algorithm maintains a bucket of tokens. Each request consumes tokens, and tokens are added at a fixed rate.</p>
+
+      <div class="rate-limit-pattern">
+        <h4>Token Bucket Implementation</h4>
+        <div class="code-block">
+<pre>// Token Bucket Rate Limiter
+class TokenBucketRateLimiter {
+    constructor(capacity, refillRate, refillPeriod = 1000) {
+        this.capacity = capacity;           // Maximum tokens in bucket
+        this.refillRate = refillRate;       // Tokens added per period
+        this.refillPeriod = refillPeriod;   // Period in milliseconds
+        this.buckets = new Map();           // User buckets
+    }
+    
+    isAllowed(userId, tokens = 1) {
+        const now = Date.now();
+        let bucket = this.buckets.get(userId);
+        
+        if (!bucket) {
+            // Create new bucket for user
+            bucket = {
+                tokens: this.capacity,
+                lastRefill: now
+            };
+            this.buckets.set(userId, bucket);
+        }
+        
+        // Calculate tokens to add based on time elapsed
+        const timeElapsed = now - bucket.lastRefill;
+        const tokensToAdd = Math.floor(timeElapsed / this.refillPeriod) * this.refillRate;
+        
+        if (tokensToAdd > 0) {
+            bucket.tokens = Math.min(this.capacity, bucket.tokens + tokensToAdd);
+            bucket.lastRefill = now;
+        }
+        
+        // Check if enough tokens available
+        if (bucket.tokens >= tokens) {
+            bucket.tokens -= tokens;
+            return {
+                allowed: true,
+                remaining: bucket.tokens,
+                resetTime: now + this.refillPeriod
+            };
+        } else {
+            return {
+                allowed: false,
+                remaining: bucket.tokens,
+                resetTime: now + this.refillPeriod
+            };
+        }
+    }
+    
+    // Clean up old buckets to prevent memory leaks
+    cleanup() {
+        const now = Date.now();
+        const maxAge = 24 * 60 * 60 * 1000; // 24 hours
+        
+        for (const [userId, bucket] of this.buckets.entries()) {
+            if (now - bucket.lastRefill > maxAge) {
+                this.buckets.delete(userId);
+            }
+        }
+    }
+    
+    // Get current bucket state for a user
+    getBucketState(userId) {
+        const bucket = this.buckets.get(userId);
+        if (!bucket) {
+            return {
+                tokens: this.capacity,
+                lastRefill: Date.now()
+            };
+        }
+        
+        const now = Date.now();
+        const timeElapsed = now - bucket.lastRefill;
+        const tokensToAdd = Math.floor(timeElapsed / this.refillPeriod) * this.refillRate;
+        const currentTokens = Math.min(this.capacity, bucket.tokens + tokensToAdd);
+        
+        return {
+            tokens: currentTokens,
+            lastRefill: bucket.lastRefill,
+            nextRefill: bucket.lastRefill + this.refillPeriod
+        };
+    }
+}
+
+// Usage example
+const rateLimiter = new TokenBucketRateLimiter(
+    100,    // 100 tokens capacity
+    10,     // 10 tokens per second
+    1000    // 1 second refill period
+);
+
+// Check if request is allowed
+const result = rateLimiter.isAllowed('user123', 1);
+if (result.allowed) {
+    console.log('Request allowed, remaining tokens:', result.remaining);
+} else {
+    console.log('Request denied, retry after:', new Date(result.resetTime));
+}</pre>
+        </div>
+      </div>
+
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>✅ Token Bucket Pros</h4>
+          <ul>
+            <li><strong>Burst Handling:</strong> Allows bursts up to bucket capacity</li>
+            <li><strong>Smooth Rate:</strong> Provides consistent average rate</li>
+            <li><strong>Flexible:</strong> Can handle variable request patterns</li>
+            <li><strong>Memory Efficient:</strong> Only stores current state</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>❌ Token Bucket Cons</h4>
+          <ul>
+            <li><strong>Complexity:</strong> More complex than simple counters</li>
+            <li><strong>Memory Usage:</strong> Requires storage for each user</li>
+            <li><strong>Clock Dependency:</strong> Relies on accurate time</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>🪟 Sliding Window Algorithm</h3>
+      <p>The Sliding Window algorithm tracks requests within a moving time window, providing more accurate rate limiting.</p>
+
+      <div class="rate-limit-pattern">
+        <h4>Sliding Window Implementation</h4>
+        <div class="code-block">
+<pre>// Sliding Window Rate Limiter
+class SlidingWindowRateLimiter {
+    constructor(windowSize, maxRequests) {
+        this.windowSize = windowSize;       // Window size in milliseconds
+        this.maxRequests = maxRequests;     // Maximum requests per window
+        this.requests = new Map();          // User request timestamps
+    }
+    
+    isAllowed(userId) {
+        const now = Date.now();
+        const windowStart = now - this.windowSize;
+        
+        let userRequests = this.requests.get(userId) || [];
+        
+        // Remove old requests outside the window
+        userRequests = userRequests.filter(timestamp => timestamp > windowStart);
+        
+        // Check if under limit
+        if (userRequests.length < this.maxRequests) {
+            userRequests.push(now);
+            this.requests.set(userId, userRequests);
+            return {
+                allowed: true,
+                remaining: this.maxRequests - userRequests.length,
+                resetTime: userRequests[0] + this.windowSize
+            };
+        } else {
+            return {
+                allowed: false,
+                remaining: 0,
+                resetTime: userRequests[0] + this.windowSize
+            };
+        }
+    }
+    
+    // Get current window state for a user
+    getWindowState(userId) {
+        const now = Date.now();
+        const windowStart = now - this.windowSize;
+        const userRequests = this.requests.get(userId) || [];
+        
+        const currentRequests = userRequests.filter(timestamp => timestamp > windowStart);
+        
+        return {
+            requests: currentRequests.length,
+            maxRequests: this.maxRequests,
+            windowStart: windowStart,
+            windowEnd: now,
+            oldestRequest: currentRequests[0] || null
+        };
+    }
+    
+    // Clean up old requests
+    cleanup() {
+        const now = Date.now();
+        const maxAge = this.windowSize * 2; // Keep 2x window size for safety
+        
+        for (const [userId, requests] of this.requests.entries()) {
+            const validRequests = requests.filter(timestamp => now - timestamp < maxAge);
+            if (validRequests.length === 0) {
+                this.requests.delete(userId);
+            } else {
+                this.requests.set(userId, validRequests);
+            }
+        }
+    }
+}
+
+// Usage example
+const slidingLimiter = new SlidingWindowRateLimiter(
+    60000,  // 1 minute window
+    100     // 100 requests per window
+);
+
+const result = slidingLimiter.isAllowed('user123');
+console.log('Request allowed:', result.allowed);
+console.log('Remaining requests:', result.remaining);</pre>
+        </div>
+      </div>
+
+      <h3>🔢 Fixed Window Algorithm</h3>
+      <p>The Fixed Window algorithm divides time into fixed intervals and allows a maximum number of requests per interval.</p>
+
+      <div class="rate-limit-pattern">
+        <h4>Fixed Window Implementation</h4>
+        <div class="code-block">
+<pre>// Fixed Window Rate Limiter
+class FixedWindowRateLimiter {
+    constructor(windowSize, maxRequests) {
+        this.windowSize = windowSize;       // Window size in milliseconds
+        this.maxRequests = maxRequests;     // Maximum requests per window
+        this.windows = new Map();           // User windows
+    }
+    
+    isAllowed(userId) {
+        const now = Date.now();
+        const windowStart = Math.floor(now / this.windowSize) * this.windowSize;
+        
+        let userWindow = this.windows.get(userId);
+        
+        if (!userWindow || userWindow.windowStart !== windowStart) {
+            // New window or expired window
+            userWindow = {
+                windowStart: windowStart,
+                requestCount: 0
+            };
+            this.windows.set(userId, userWindow);
+        }
+        
+        if (userWindow.requestCount < this.maxRequests) {
+            userWindow.requestCount++;
+            return {
+                allowed: true,
+                remaining: this.maxRequests - userWindow.requestCount,
+                resetTime: windowStart + this.windowSize
+            };
+        } else {
+            return {
+                allowed: false,
+                remaining: 0,
+                resetTime: windowStart + this.windowSize
+            };
+        }
+    }
+    
+    // Get current window state
+    getWindowState(userId) {
+        const now = Date.now();
+        const windowStart = Math.floor(now / this.windowSize) * this.windowSize;
+        const userWindow = this.windows.get(userId);
+        
+        if (!userWindow || userWindow.windowStart !== windowStart) {
+            return {
+                requestCount: 0,
+                maxRequests: this.maxRequests,
+                windowStart: windowStart,
+                windowEnd: windowStart + this.windowSize
+            };
+        }
+        
+        return {
+            requestCount: userWindow.requestCount,
+            maxRequests: this.maxRequests,
+            windowStart: windowStart,
+            windowEnd: windowStart + this.windowSize
+        };
+    }
+}
+
+// Usage example
+const fixedLimiter = new FixedWindowRateLimiter(
+    60000,  // 1 minute window
+    100     // 100 requests per window
+);</pre>
+        </div>
+      </div>
+
+      <h3>📊 Algorithm Comparison</h3>
+
+      <div class="comparison-table">
+        <h4>Rate Limiting Algorithm Comparison</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f8f9fa;">
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Algorithm</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Accuracy</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Memory Usage</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Burst Handling</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Use Case</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Token Bucket</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">High</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Low</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Excellent</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">APIs, general use</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Sliding Window</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Very High</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">High</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Good</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Strict rate limiting</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Fixed Window</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Medium</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Low</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Poor</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Simple scenarios</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>🔴 Redis-based Distributed Rate Limiting</h3>
+      <p>For distributed systems, Redis provides atomic operations and persistence for rate limiting across multiple servers.</p>
+
+      <div class="rate-limit-pattern">
+        <h4>Redis Sliding Window Implementation</h4>
+        <div class="code-block">
+<pre>// Redis-based Rate Limiter
+const redis = require('redis');
+
+class RedisRateLimiter {
+    constructor(redisClient) {
+        this.redis = redisClient;
+    }
+    
+    async isAllowed(key, limit, window) {
+        const now = Date.now();
+        const windowStart = now - window;
+        
+        // Use Redis pipeline for atomic operations
+        const pipeline = this.redis.pipeline();
+        
+        // Remove old entries
+        pipeline.zremrangebyscore(key, 0, windowStart);
+        
+        // Count current requests
+        pipeline.zcard(key);
+        
+        // Add current request
+        pipeline.zadd(key, now, `${now}-${Math.random()}`);
+        
+        // Set expiration
+        pipeline.expire(key, Math.ceil(window / 1000));
+        
+        const results = await pipeline.exec();
+        const currentCount = results[1][1];
+        
+        if (currentCount < limit) {
+            return {
+                allowed: true,
+                remaining: limit - currentCount - 1,
+                resetTime: now + window
+            };
+        } else {
+            return {
+                allowed: false,
+                remaining: 0,
+                resetTime: now + window
+            };
+        }
+    }
+    
+    async getRemaining(key, limit, window) {
+        const now = Date.now();
+        const windowStart = now - window;
+        
+        // Clean old entries and count
+        await this.redis.zremrangebyscore(key, 0, windowStart);
+        const count = await this.redis.zcard(key);
+        
+        return Math.max(0, limit - count);
+    }
+    
+    // Token bucket with Redis
+    async tokenBucketIsAllowed(key, capacity, refillRate, refillPeriod) {
+        const now = Date.now();
+        const luaScript = `
+            local key = KEYS[1]
+            local capacity = tonumber(ARGV[1])
+            local refillRate = tonumber(ARGV[2])
+            local refillPeriod = tonumber(ARGV[3])
+            local now = tonumber(ARGV[4])
+            local tokens = tonumber(ARGV[5])
+            
+            local bucket = redis.call('HMGET', key, 'tokens', 'lastRefill')
+            local currentTokens = tonumber(bucket[1]) or capacity
+            local lastRefill = tonumber(bucket[2]) or now
+            
+            local timeElapsed = now - lastRefill
+            local tokensToAdd = math.floor(timeElapsed / refillPeriod) * refillRate
+            
+            if tokensToAdd > 0 then
+                currentTokens = math.min(capacity, currentTokens + tokensToAdd)
+                lastRefill = now
+            end
+            
+            if currentTokens >= tokens then
+                currentTokens = currentTokens - tokens
+                redis.call('HMSET', key, 'tokens', currentTokens, 'lastRefill', lastRefill)
+                redis.call('EXPIRE', key, 3600)
+                return {1, currentTokens, now + refillPeriod}
+            else
+                redis.call('HMSET', key, 'tokens', currentTokens, 'lastRefill', lastRefill)
+                redis.call('EXPIRE', key, 3600)
+                return {0, currentTokens, now + refillPeriod}
+            end
+        `;
+        
+        const result = await this.redis.eval(luaScript, 1, key, capacity, refillRate, refillPeriod, now, 1);
+        
+        return {
+            allowed: result[0] === 1,
+            remaining: result[1],
+            resetTime: result[2]
+        };
+    }
+}
+
+// Usage
+const redisClient = redis.createClient();
+const redisLimiter = new RedisRateLimiter(redisClient);
+
+// Check rate limit
+const result = await redisLimiter.isAllowed('user:123', 100, 60000);
+console.log('Request allowed:', result.allowed);</pre>
+        </div>
+      </div>
+
+      <h3>🎯 Tiered Rate Limiting</h3>
+      <p>Different user tiers can have different rate limits based on their subscription level or usage patterns.</p>
+
+      <div class="rate-limit-pattern">
+        <h4>Tiered Rate Limiting Implementation</h4>
+        <div class="code-block">
+<pre>// Tiered Rate Limiter
+class TieredRateLimiter {
+    constructor(redisClient) {
+        this.redis = redisClient;
+        this.tiers = {
+            free: { 
+                limit: 100, 
+                window: 60000,  // 1 minute
+                burst: 10       // 10 requests burst
+            },
+            premium: { 
+                limit: 1000, 
+                window: 60000,  // 1 minute
+                burst: 50       // 50 requests burst
+            },
+            enterprise: { 
+                limit: 10000, 
+                window: 60000,  // 1 minute
+                burst: 200      // 200 requests burst
+            }
+        };
+    }
+    
+    async isAllowed(userId, userTier = 'free', endpoint = 'default') {
+        const tierConfig = this.tiers[userTier];
+        if (!tierConfig) {
+            throw new Error('Invalid user tier');
+        }
+        
+        // Different limits for different endpoints
+        const endpointMultiplier = this.getEndpointMultiplier(endpoint);
+        const limit = Math.floor(tierConfig.limit * endpointMultiplier);
+        
+        const key = `rate_limit:${userTier}:${endpoint}:${userId}`;
+        return await this.redisLimiter.isAllowed(key, limit, tierConfig.window);
+    }
+    
+    getEndpointMultiplier(endpoint) {
+        const multipliers = {
+            'default': 1.0,
+            'search': 0.5,      // Search is more expensive
+            'upload': 0.1,      // Upload is very expensive
+            'download': 2.0,    // Download is cheaper
+            'api': 1.0
+        };
+        
+        return multipliers[endpoint] || 1.0;
+    }
+    
+    async upgradeUserTier(userId, newTier) {
+        // Clear old rate limit data when upgrading
+        const oldKeys = await this.redis.keys(`rate_limit:*:${userId}`);
+        if (oldKeys.length > 0) {
+            await this.redis.del(...oldKeys);
+        }
+        
+        console.log(`User ${userId} upgraded to ${newTier} tier`);
+    }
+    
+    async getUsageStats(userId, userTier) {
+        const keys = await this.redis.keys(`rate_limit:${userTier}:*:${userId}`);
+        const stats = {};
+        
+        for (const key of keys) {
+            const parts = key.split(':');
+            const endpoint = parts[2];
+            const tierConfig = this.tiers[userTier];
+            
+            const remaining = await this.redisLimiter.getRemaining(
+                key, 
+                tierConfig.limit, 
+                tierConfig.window
+            );
+            
+            stats[endpoint] = {
+                remaining: remaining,
+                limit: tierConfig.limit,
+                used: tierConfig.limit - remaining
+            };
+        }
+        
+        return stats;
+    }
+}
+
+// Usage
+const tieredLimiter = new TieredRateLimiter(redisClient);
+
+// Check rate limit for premium user
+const result = await tieredLimiter.isAllowed('user123', 'premium', 'api');
+console.log('Premium user request allowed:', result.allowed);
+
+// Get usage statistics
+const stats = await tieredLimiter.getUsageStats('user123', 'premium');
+console.log('Usage stats:', stats);</pre>
+        </div>
+      </div>
+
+      <h3>🛡️ Express.js Rate Limiting Middleware</h3>
+      <p>Implement rate limiting as middleware in Express.js applications.</p>
+
+      <div class="rate-limit-pattern">
+        <h4>Express Rate Limiting Middleware</h4>
+        <div class="code-block">
+<pre>// Express Rate Limiting Middleware
+class RateLimitMiddleware {
+    constructor(options = {}) {
+        this.limiter = new TokenBucketRateLimiter(
+            options.capacity || 100,
+            options.refillRate || 10,
+            options.refillPeriod || 1000
+        );
+        
+        this.keyGenerator = options.keyGenerator || ((req) => req.ip);
+        this.skipSuccessfulRequests = options.skipSuccessfulRequests || false;
+        this.skipFailedRequests = options.skipFailedRequests || false;
+        this.onLimitReached = options.onLimitReached || null;
+    }
+    
+    middleware() {
+        return (req, res, next) => {
+            const key = this.keyGenerator(req);
+            const result = this.limiter.isAllowed(key);
+            
+            // Set rate limit headers
+            res.set({
+                'X-RateLimit-Limit': this.limiter.capacity,
+                'X-RateLimit-Remaining': result.remaining,
+                'X-RateLimit-Reset': new Date(result.resetTime).toISOString()
+            });
+            
+            if (result.allowed) {
+                next();
+            } else {
+                // Call custom handler if provided
+                if (this.onLimitReached) {
+                    this.onLimitReached(req, res, result);
+                } else {
+                    res.status(429).json({
+                        error: 'Too Many Requests',
+                        message: 'Rate limit exceeded',
+                        retryAfter: Math.ceil((result.resetTime - Date.now()) / 1000)
+                    });
+                }
+            }
+        };
+    }
+    
+    // Custom key generator for authenticated users
+    static userKeyGenerator(req) {
+        return req.user?.id || req.ip;
+    }
+    
+    // Custom key generator for API keys
+    static apiKeyGenerator(req) {
+        return req.headers['x-api-key'] || req.ip;
+    }
+}
+
+// Usage examples
+const express = require('express');
+const app = express();
+
+// Basic rate limiting
+const basicLimiter = new RateLimitMiddleware({
+    capacity: 100,
+    refillRate: 10,
+    refillPeriod: 1000
+});
+
+app.use('/api/', basicLimiter.middleware());
+
+// User-specific rate limiting
+const userLimiter = new RateLimitMiddleware({
+    capacity: 1000,
+    refillRate: 50,
+    refillPeriod: 1000,
+    keyGenerator: RateLimitMiddleware.userKeyGenerator
+});
+
+app.use('/api/user/', userLimiter.middleware());
+
+// API key rate limiting
+const apiKeyLimiter = new RateLimitMiddleware({
+    capacity: 10000,
+    refillRate: 100,
+    refillPeriod: 1000,
+    keyGenerator: RateLimitMiddleware.apiKeyGenerator
+});
+
+app.use('/api/external/', apiKeyLimiter.middleware());
+
+// Custom rate limit handler
+const customLimiter = new RateLimitMiddleware({
+    capacity: 50,
+    refillRate: 5,
+    refillPeriod: 1000,
+    onLimitReached: (req, res, result) => {
+        res.status(429).json({
+            error: 'Rate limit exceeded',
+            message: 'Please slow down your requests',
+            retryAfter: Math.ceil((result.resetTime - Date.now()) / 1000),
+            contact: 'support@example.com'
+        });
+    }
+});
+
+app.use('/api/sensitive/', customLimiter.middleware());</pre>
+        </div>
+      </div>
+
+      <h3>📈 Rate Limiting Strategies</h3>
+
+      <div class="rate-limit-pattern">
+        <h4>Advanced Rate Limiting Strategies</h4>
+        <div class="code-block">
+<pre>// Adaptive Rate Limiting
+class AdaptiveRateLimiter {
+    constructor(baseLimit, maxLimit) {
+        this.baseLimit = baseLimit;
+        this.maxLimit = maxLimit;
+        this.currentLimit = baseLimit;
+        this.systemLoad = 0;
+        this.adjustmentFactor = 0.1;
+    }
+    
+    adjustLimit(systemLoad) {
+        this.systemLoad = systemLoad;
+        
+        if (systemLoad > 0.8) {
+            // High load - reduce rate limit
+            this.currentLimit = Math.max(
+                this.baseLimit * 0.5,
+                this.currentLimit * (1 - this.adjustmentFactor)
+            );
+        } else if (systemLoad < 0.3) {
+            // Low load - increase rate limit
+            this.currentLimit = Math.min(
+                this.maxLimit,
+                this.currentLimit * (1 + this.adjustmentFactor)
+            );
+        }
+        
+        return this.currentLimit;
+    }
+    
+    isAllowed(userId) {
+        const limit = this.adjustLimit(this.getSystemLoad());
+        return this.limiter.isAllowed(userId, limit);
+    }
+    
+    getSystemLoad() {
+        // Implement system load monitoring
+        return Math.random(); // Placeholder
+    }
+}
+
+// Geographic Rate Limiting
+class GeographicRateLimiter {
+    constructor() {
+        this.regionLimits = {
+            'US': { limit: 1000, window: 60000 },
+            'EU': { limit: 800, window: 60000 },
+            'ASIA': { limit: 1200, window: 60000 },
+            'DEFAULT': { limit: 500, window: 60000 }
+        };
+    }
+    
+    getRegionFromIP(ip) {
+        // Implement IP geolocation
+        // This is a simplified example
+        if (ip.startsWith('192.168.') || ip.startsWith('10.')) {
+            return 'US'; // Default for local IPs
+        }
+        return 'DEFAULT';
+    }
+    
+    async isAllowed(ip) {
+        const region = this.getRegionFromIP(ip);
+        const config = this.regionLimits[region];
+        
+        const key = `rate_limit:${region}:${ip}`;
+        return await this.redisLimiter.isAllowed(key, config.limit, config.window);
+    }
+}
+
+// Time-based Rate Limiting
+class TimeBasedRateLimiter {
+    constructor() {
+        this.timeLimits = {
+            'morning': { limit: 1000, window: 3600000 },    // 6 AM - 12 PM
+            'afternoon': { limit: 800, window: 3600000 },   // 12 PM - 6 PM
+            'evening': { limit: 1200, window: 3600000 },    // 6 PM - 12 AM
+            'night': { limit: 500, window: 3600000 }        // 12 AM - 6 AM
+        };
+    }
+    
+    getTimePeriod() {
+        const hour = new Date().getHours();
+        
+        if (hour >= 6 && hour < 12) return 'morning';
+        if (hour >= 12 && hour < 18) return 'afternoon';
+        if (hour >= 18 && hour < 24) return 'evening';
+        return 'night';
+    }
+    
+    async isAllowed(userId) {
+        const period = this.getTimePeriod();
+        const config = this.timeLimits[period];
+        
+        const key = `rate_limit:${period}:${userId}`;
+        return await this.redisLimiter.isAllowed(key, config.limit, config.window);
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Choose the Right Algorithm:</strong> Token bucket for burst handling, sliding window for accuracy</li>
+        <li><strong>Use Redis for Distributed Systems:</strong> Ensure consistency across multiple servers</li>
+        <li><strong>Implement Tiered Limits:</strong> Different limits for different user types</li>
+        <li><strong>Set Appropriate Headers:</strong> Inform clients about rate limit status</li>
+        <li><strong>Monitor and Adjust:</strong> Continuously monitor and adjust limits based on usage</li>
+        <li><strong>Handle Edge Cases:</strong> Consider time zones, clock skew, and cleanup</li>
+        <li><strong>Provide Clear Error Messages:</strong> Help users understand rate limits</li>
+        <li><strong>Implement Graceful Degradation:</strong> Reduce limits under high load</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Implement a comprehensive rate limiting system for an API. Include token bucket and sliding window algorithms, Redis-based distributed limiting, tiered limits for different user types, and Express.js middleware. Add monitoring and alerting for rate limit violations.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://redis.io/" target="_blank">Redis Documentation</a></li>
+        <li><a href="https://expressjs.com/en/advanced/best-practice-performance.html" target="_blank">Express.js Best Practices</a></li>
+        <li><a href="https://cloud.google.com/architecture/rate-limiting-strategies-techniques" target="_blank">Google Cloud Rate Limiting</a></li>
+        <li><a href="https://aws.amazon.com/api-gateway/" target="_blank">AWS API Gateway</a></li>
+        <li><a href="https://konghq.com/" target="_blank">Kong API Gateway</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="authentication_systems.html" class="btn btn-primary">Next: Learn Authentication Systems →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

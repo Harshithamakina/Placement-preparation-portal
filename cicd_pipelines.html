@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CI/CD Pipelines - Full Stack Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .pipeline-flow { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+    .flow-step { background: #e3f2fd; padding: 10px 15px; border-radius: 8px; border-left: 4px solid #2196f3; flex: 1; min-width: 120px; text-align: center; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔄 CI/CD Pipelines</h1>
+      <p>Master Continuous Integration and Continuous Deployment automation</p>
+      <div style="margin-top: 15px;">
+        <a href="docker_basics.html" class="nav-link">← Previous: Docker Basics</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="cloud_deployment.html" class="nav-link">Next: Cloud Deployment →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is CI/CD?</h2>
+      <p><strong>CI/CD</strong> stands for Continuous Integration and Continuous Deployment/Delivery. It's a set of practices that automate the integration of code changes and deployment of applications.</p>
+
+      <h4>CI/CD Pipeline Flow</h4>
+      <div class="pipeline-flow">
+        <div class="flow-step">📝 Code Commit</div>
+        <div class="flow-step">🔍 Build & Test</div>
+        <div class="flow-step">📦 Package</div>
+        <div class="flow-step">🧪 Staging Deploy</div>
+        <div class="flow-step">✅ Acceptance Tests</div>
+        <div class="flow-step">🚀 Production Deploy</div>
+      </div>
+
+      <h3>🔄 Continuous Integration (CI)</h3>
+      <p>CI automatically builds, tests, and validates code changes when developers commit code to version control.</p>
+
+      <h4>CI Benefits</h4>
+      <ul>
+        <li><strong>Early Bug Detection:</strong> Issues found quickly</li>
+        <li><strong>Automated Testing:</strong> Consistent test execution</li>
+        <li><strong>Code Quality:</strong> Automated linting and analysis</li>
+        <li><strong>Integration Issues:</strong> Conflicts detected early</li>
+        <li><strong>Faster Feedback:</strong> Immediate build status</li>
+      </ul>
+
+      <h3>🚀 Continuous Deployment (CD)</h3>
+      <p>CD automatically deploys validated code changes to production environments without manual intervention.</p>
+
+      <h4>CD vs Continuous Delivery</h4>
+      <div class="code-block">
+<pre>Continuous Delivery:
+- Automated pipeline to staging
+- Manual approval for production
+- Release ready at any time
+
+Continuous Deployment:
+- Fully automated to production
+- No manual intervention
+- Immediate production releases</pre>
+      </div>
+
+      <h3>⚙️ GitHub Actions</h3>
+      <p>GitHub Actions provides CI/CD directly integrated with GitHub repositories.</p>
+
+      <h4>Basic GitHub Actions Workflow</h4>
+      <div class="code-block">
+<pre># .github/workflows/ci.yml
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        node-version: [14.x, 16.x, 18.x]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+        
+    - name: Install dependencies
+      run: npm ci
+      
+    - name: Run linter
+      run: npm run lint
+      
+    - name: Run tests
+      run: npm test
+      
+    - name: Run coverage
+      run: npm run test:coverage
+      
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3</pre>
+      </div>
+
+      <h4>Advanced GitHub Actions with Docker</h4>
+      <div class="code-block">
+<pre># .github/workflows/docker-deploy.yml
+name: Docker Build and Deploy
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v3
+      
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+      
+    - name: Login to Container Registry
+      uses: docker/login-action@v2
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+        
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v4
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=semver,pattern={{version}}
+          type=semver,pattern={{major}}.{{minor}}
+          
+    - name: Build and push
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Deploy to staging
+      run: |
+        echo "Deploying to staging environment"
+        # Add deployment commands here</pre>
+      </div>
+
+      <h3>🔧 GitLab CI/CD</h3>
+      <p>GitLab provides built-in CI/CD with powerful pipeline features.</p>
+
+      <h4>GitLab CI Configuration</h4>
+      <div class="code-block">
+<pre># .gitlab-ci.yml
+stages:
+  - test
+  - build
+  - deploy
+
+variables:
+  DOCKER_IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+  
+before_script:
+  - echo "Pipeline started for $CI_COMMIT_REF_NAME"
+
+# Test stage
+test:unit:
+  stage: test
+  image: node:16-alpine
+  cache:
+    paths:
+      - node_modules/
+  script:
+    - npm ci
+    - npm run lint
+    - npm run test:unit
+  coverage: '/Lines\s*:\s*(\d+\.\d+)%/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+
+test:integration:
+  stage: test
+  image: node:16-alpine
+  services:
+    - postgres:13
+  variables:
+    POSTGRES_DB: test_db
+    POSTGRES_USER: test_user
+    POSTGRES_PASSWORD: test_pass
+  script:
+    - npm ci
+    - npm run test:integration
+
+# Build stage
+build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+  script:
+    - docker build -t $DOCKER_IMAGE .
+    - docker push $DOCKER_IMAGE
+  only:
+    - main
+    - develop
+
+# Deploy stages
+deploy:staging:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - echo "Deploying to staging"
+    - curl -X POST "$STAGING_WEBHOOK" -H "Content-Type: application/json" -d '{"image":"'$DOCKER_IMAGE'"}'
+  environment:
+    name: staging
+    url: https://staging.myapp.com
+  only:
+    - develop
+
+deploy:production:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - echo "Deploying to production"
+    - curl -X POST "$PRODUCTION_WEBHOOK" -H "Content-Type: application/json" -d '{"image":"'$DOCKER_IMAGE'"}'
+  environment:
+    name: production
+    url: https://myapp.com
+  when: manual
+  only:
+    - main</pre>
+      </div>
+
+      <h3>🏗️ Jenkins Pipeline</h3>
+      <p>Jenkins is a popular open-source automation server for building CI/CD pipelines.</p>
+
+      <h4>Jenkinsfile (Declarative Pipeline)</h4>
+      <div class="code-block">
+<pre>pipeline {
+    agent any
+    
+    environment {
+        DOCKER_IMAGE = "myapp:${BUILD_NUMBER}"
+        DOCKER_REGISTRY = "registry.example.com"
+    }
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+        
+        stage('Install Dependencies') {
+            steps {
+                sh 'npm ci'
+            }
+        }
+        
+        stage('Lint') {
+            steps {
+                sh 'npm run lint'
+            }
+            post {
+                always {
+                    publishHTML([
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'lint-results',
+                        reportFiles: 'index.html',
+                        reportName: 'Lint Report'
+                    ])
+                }
+            }
+        }
+        
+        stage('Test') {
+            parallel {
+                stage('Unit Tests') {
+                    steps {
+                        sh 'npm run test:unit'
+                    }
+                    post {
+                        always {
+                            junit 'test-results/unit.xml'
+                            publishCoverage adapters: [
+                                cobertura('coverage/cobertura-coverage.xml')
+                            ]
+                        }
+                    }
+                }
+                
+                stage('Integration Tests') {
+                    steps {
+                        sh 'docker-compose -f docker-compose.test.yml up -d'
+                        sh 'npm run test:integration'
+                    }
+                    post {
+                        always {
+                            sh 'docker-compose -f docker-compose.test.yml down'
+                            junit 'test-results/integration.xml'
+                        }
+                    }
+                }
+            }
+        }
+        
+        stage('Build Docker Image') {
+            when {
+                anyOf {
+                    branch 'main'
+                    branch 'develop'
+                }
+            }
+            steps {
+                script {
+                    docker.build("${DOCKER_REGISTRY}/${DOCKER_IMAGE}")
+                }
+            }
+        }
+        
+        stage('Push to Registry') {
+            when {
+                anyOf {
+                    branch 'main'
+                    branch 'develop'
+                }
+            }
+            steps {
+                script {
+                    docker.withRegistry("https://${DOCKER_REGISTRY}", 'docker-registry-credentials') {
+                        docker.image("${DOCKER_REGISTRY}/${DOCKER_IMAGE}").push()
+                        docker.image("${DOCKER_REGISTRY}/${DOCKER_IMAGE}").push('latest')
+                    }
+                }
+            }
+        }
+        
+        stage('Deploy to Staging') {
+            when {
+                branch 'develop'
+            }
+            steps {
+                sh """
+                    kubectl set image deployment/myapp-staging myapp=${DOCKER_REGISTRY}/${DOCKER_IMAGE}
+                    kubectl rollout status deployment/myapp-staging
+                """
+            }
+        }
+        
+        stage('Deploy to Production') {
+            when {
+                branch 'main'
+            }
+            steps {
+                input message: 'Deploy to production?', ok: 'Deploy'
+                sh """
+                    kubectl set image deployment/myapp-production myapp=${DOCKER_REGISTRY}/${DOCKER_IMAGE}
+                    kubectl rollout status deployment/myapp-production
+                """
+            }
+        }
+    }
+    
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            slackSend channel: '#deployments', 
+                     color: 'good', 
+                     message: "✅ Pipeline succeeded for ${env.JOB_NAME} - ${env.BUILD_NUMBER}"
+        }
+        failure {
+            slackSend channel: '#deployments', 
+                     color: 'danger', 
+                     message: "❌ Pipeline failed for ${env.JOB_NAME} - ${env.BUILD_NUMBER}"
+        }
+    }
+}</pre>
+      </div>
+
+      <h3>☁️ Cloud-native CI/CD</h3>
+
+      <h4>AWS CodePipeline</h4>
+      <div class="code-block">
+<pre># buildspec.yml for AWS CodeBuild
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+      - REPOSITORY_URI=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$IMAGE_REPO_NAME
+      - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - IMAGE_TAG=${COMMIT_HASH:=latest}
+  
+  build:
+    commands:
+      - echo Build started on `date`
+      - echo Building the Docker image...
+      - docker build -t $REPOSITORY_URI:latest .
+      - docker tag $REPOSITORY_URI:latest $REPOSITORY_URI:$IMAGE_TAG
+  
+  post_build:
+    commands:
+      - echo Build completed on `date`
+      - echo Pushing the Docker images...
+      - docker push $REPOSITORY_URI:latest
+      - docker push $REPOSITORY_URI:$IMAGE_TAG
+      - echo Writing image definitions file...
+      - printf '[{"name":"myapp","imageUri":"%s"}]' $REPOSITORY_URI:$IMAGE_TAG > imagedefinitions.json
+      
+artifacts:
+  files:
+    - imagedefinitions.json</pre>
+      </div>
+
+      <h4>Azure DevOps Pipeline</h4>
+      <div class="code-block">
+<pre># azure-pipelines.yml
+trigger:
+  branches:
+    include:
+    - main
+    - develop
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  dockerRegistryServiceConnection: 'myACRConnection'
+  imageRepository: 'myapp'
+  containerRegistry: 'myregistry.azurecr.io'
+  dockerfilePath: '$(Build.SourcesDirectory)/Dockerfile'
+  tag: '$(Build.BuildId)'
+
+stages:
+- stage: Build
+  displayName: Build and Test
+  jobs:
+  - job: Build
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: '16.x'
+      displayName: 'Install Node.js'
+      
+    - script: |
+        npm ci
+        npm run lint
+        npm run test
+      displayName: 'Install dependencies and run tests'
+      
+    - task: PublishTestResults@2
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: '**/test-results.xml'
+        
+    - task: PublishCodeCoverageResults@1
+      inputs:
+        codeCoverageTool: 'Cobertura'
+        summaryFileLocation: '$(System.DefaultWorkingDirectory)/**/*coverage.xml'
+
+- stage: Docker
+  displayName: Build and Push Docker Image
+  dependsOn: Build
+  condition: and(succeeded(), in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/develop'))
+  jobs:
+  - job: Docker
+    steps:
+    - task: Docker@2
+      displayName: Build and push image
+      inputs:
+        command: buildAndPush
+        repository: $(imageRepository)
+        dockerfile: $(dockerfilePath)
+        containerRegistry: $(dockerRegistryServiceConnection)
+        tags: |
+          $(tag)
+          latest</pre>
+      </div>
+
+      <h3>🧪 Testing in Pipelines</h3>
+
+      <h4>Comprehensive Testing Strategy</h4>
+      <div class="code-block">
+<pre># package.json scripts
+{
+  "scripts": {
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "jest --coverage --testPathPattern=unit",
+    "test:integration": "jest --testPathPattern=integration",
+    "test:e2e": "playwright test",
+    "lint": "eslint src/ --ext .js,.ts,.tsx",
+    "lint:fix": "eslint src/ --ext .js,.ts,.tsx --fix",
+    "security": "npm audit && snyk test",
+    "build": "npm run lint && npm test && npm run build:prod",
+    "build:prod": "webpack --mode production"
+  }
+}
+
+# GitHub Actions comprehensive testing
+- name: Run security scan
+  run: |
+    npm audit --audit-level high
+    npx snyk test
+    
+- name: Run unit tests
+  run: npm run test:unit
+  
+- name: Run integration tests
+  run: |
+    docker-compose -f docker-compose.test.yml up -d
+    npm run test:integration
+    docker-compose -f docker-compose.test.yml down
+    
+- name: Run E2E tests
+  run: |
+    npm run build
+    npm run start:test &
+    sleep 30
+    npm run test:e2e</pre>
+      </div>
+
+      <h3>📦 Deployment Strategies</h3>
+
+      <h4>Blue-Green Deployment</h4>
+      <div class="code-block">
+<pre># Blue-Green deployment script
+#!/bin/bash
+
+BLUE_ENV="myapp-blue"
+GREEN_ENV="myapp-green"
+CURRENT_ENV=$(kubectl get service myapp -o jsonpath='{.spec.selector.version}')
+
+if [ "$CURRENT_ENV" = "blue" ]; then
+    NEW_ENV="green"
+    OLD_ENV="blue"
+else
+    NEW_ENV="blue"
+    OLD_ENV="green"
+fi
+
+echo "Deploying to $NEW_ENV environment"
+
+# Deploy new version
+kubectl set image deployment/myapp-$NEW_ENV myapp=$IMAGE_TAG
+kubectl rollout status deployment/myapp-$NEW_ENV
+
+# Run health checks
+kubectl wait --for=condition=ready pod -l app=myapp,version=$NEW_ENV --timeout=300s
+
+# Switch traffic
+kubectl patch service myapp -p '{"spec":{"selector":{"version":"'$NEW_ENV'"}}}'
+
+echo "Traffic switched to $NEW_ENV"
+echo "Old environment $OLD_ENV is still running for rollback"</pre>
+      </div>
+
+      <h4>Canary Deployment</h4>
+      <div class="code-block">
+<pre># Canary deployment with Istio
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: myapp-canary
+spec:
+  http:
+  - match:
+    - headers:
+        canary:
+          exact: "true"
+    route:
+    - destination:
+        host: myapp
+        subset: v2
+  - route:
+    - destination:
+        host: myapp
+        subset: v1
+      weight: 90
+    - destination:
+        host: myapp
+        subset: v2
+      weight: 10</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 CI/CD Best Practices:</strong>
+        <ul>
+          <li>Keep pipelines fast and efficient</li>
+          <li>Fail fast with early validation</li>
+          <li>Use parallel execution when possible</li>
+          <li>Implement comprehensive testing</li>
+          <li>Monitor and alert on pipeline failures</li>
+          <li>Use infrastructure as code</li>
+          <li>Implement proper secret management</li>
+        </ul>
+      </div>
+
+      <h3>🔐 Security in CI/CD</h3>
+
+      <h4>Secret Management</h4>
+      <div class="code-block">
+<pre># GitHub Actions secrets
+- name: Deploy to production
+  env:
+    DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    API_KEY: ${{ secrets.API_KEY }}
+  run: |
+    echo "Deploying with secure credentials"
+
+# GitLab CI variables (masked)
+variables:
+  DATABASE_URL: $CI_SECURE_DATABASE_URL
+  
+# Jenkins credentials
+withCredentials([
+    string(credentialsId: 'api-key', variable: 'API_KEY'),
+    usernamePassword(credentialsId: 'db-creds', usernameVariable: 'DB_USER', passwordVariable: 'DB_PASS')
+]) {
+    sh 'deploy.sh'
+}</pre>
+      </div>
+
+      <h3>📊 Monitoring and Notifications</h3>
+
+      <h4>Pipeline Monitoring</h4>
+      <div class="code-block">
+<pre># Slack notification in GitHub Actions
+- name: Notify Slack on failure
+  if: failure()
+  uses: 8398a7/action-slack@v3
+  with:
+    status: failure
+    text: "❌ Build failed for ${{ github.repository }}"
+  env:
+    SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
+
+# Email notification in GitLab
+stages:
+  - deploy
+  - notify
+
+notify:success:
+  stage: notify
+  script:
+    - echo "Deployment successful"
+  only:
+    - main
+  when: on_success
+  
+notify:failure:
+  stage: notify
+  script:
+    - curl -X POST "$SLACK_WEBHOOK" -d '{"text":"Deployment failed"}'
+  when: on_failure</pre>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li>Automate everything: builds, tests, deployments</li>
+        <li>Keep pipelines fast and reliable</li>
+        <li>Implement comprehensive testing at all levels</li>
+        <li>Use infrastructure as code</li>
+        <li>Monitor pipeline performance and failures</li>
+        <li>Implement proper security and secret management</li>
+        <li>Use deployment strategies for safe releases</li>
+        <li>Document pipeline processes and runbooks</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Set up a complete CI/CD pipeline for a full-stack application using GitHub Actions. Include automated testing, Docker containerization, security scanning, and deployment to staging and production environments with manual approval gates.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://docs.github.com/en/actions" target="_blank">GitHub Actions Documentation</a></li>
+        <li><a href="https://docs.gitlab.com/ee/ci/" target="_blank">GitLab CI/CD Documentation</a></li>
+        <li><a href="https://www.jenkins.io/doc/" target="_blank">Jenkins Documentation</a></li>
+        <li><a href="https://aws.amazon.com/codepipeline/" target="_blank">AWS CodePipeline</a></li>
+        <li><a href="https://azure.microsoft.com/en-us/services/devops/pipelines/" target="_blank">Azure DevOps Pipelines</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="cloud_deployment.html" class="btn btn-primary">Next: Learn Cloud Deployment →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

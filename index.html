@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Learning Mentor - Your Personal Career Guide</title>
+  <link rel="stylesheet" href="index.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <style>
+    .roadmap-path { display: none; }
+    .roadmap-path.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🚀 AI Learning Mentor</h1>
+      <p>Your Personalized Career Guide & Interview Coach</p>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showSection('home')">🏠 Home</button>
+      <button class="nav-tab" onclick="showSection('roadmap')">🎯 Roadmap</button>
+      <button class="nav-tab" onclick="window.location.href='ai_turtor.html'">🤖 AI Turtor</button>
+      
+      <button class="nav-tab" onclick="window.location.href='mock_interview.html'">🎥 Mock Interview</button>
+      <button class="nav-tab" onclick="window.location.href='company.html'">🏢 Company Interviews</button>
+      <button class="nav-tab" onclick="showSection('peers')">👥 Peer Groups</button>
+      <button class="nav-tab" onclick="showSection('dashboard')">📊 Dashboard</button>
+    </div>
+
+    <!-- Sections -->
+    <div id="home" class="content-section active">
+      <h2>Welcome to Your AI-Powered Learning Journey!</h2>
+      <div class="header-search" style="position:relative; margin-bottom:16px;">
+        <span class="search-icon">🔎</span>
+        <input type="search" id="siteSearch" placeholder="Search topics, subtopics, questions..." oninput="handleSearchInput(event)" onkeydown="if(event.key==='Enter'){submitSearch()}" />
+        <div id="searchSuggestions" class="search-suggestions" style="display:none;"></div>
+        <button class="btn btn-primary" onclick="submitSearch()">Search</button>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card" onclick="showSection('roadmap')">
+          <div class="feature-icon">🎯</div>
+          <h3>Personalized Roadmaps</h3>
+          <p>Get tailored learning paths for DSA, Web Dev, AI/ML, and more</p>
+        </div>
+       
+        <div class="feature-card" onclick="window.location.href='mock_interview.html'">
+          <div class="feature-icon">🎥</div>
+          <h3>Mock Interviews</h3>
+          <p>Practice technical and HR interviews with AI feedback</p>
+        </div>
+        <div class="feature-card" onclick="window.location.href='company.html'">
+          <div class="feature-icon">🏢</div>
+          <h3>Company Interviews</h3>
+          <p>Explore company patterns, apply, and practice mock interviews</p>
+        </div>
+        <div class="feature-card" onclick="showSection('dashboard')">
+          <div class="feature-icon">📊</div>
+          <h3>Progress Tracking</h3>
+          <p>Monitor your growth and identify weak areas</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Roadmap Section -->
+    <div id="roadmap" class="content-section">
+      <h2>🎯 Personalized Learning Roadmaps</h2>
+      <div class="header-search" style="position:relative; margin-bottom:16px;">
+        <span class="search-icon">🔎</span>
+        <input type="search" id="siteSearch" placeholder="Search topics, subtopics, questions..." oninput="handleSearchInput(event)" onkeydown="if(event.key==='Enter'){submitSearch()}" />
+        <div id="searchSuggestions" class="search-suggestions" style="display:none;"></div>
+        <button class="btn btn-primary" onclick="submitSearch()">Search</button>
+      </div>
+      <div class="roadmap-container">
+        <div class="roadmap-selector">
+          <label for="roadmapSelect">Choose your learning path:</label>
+          <select id="roadmapSelect" onchange="showRoadmap(this.value)">
+            <option value="dsa">Data Structures & Algorithms</option>
+            <option value="webdev">Full Stack Web Development</option>
+            <option value="aiml">AI/ML Engineering</option>
+            <option value="systemdesign">System Design</option>
+          </select>
+        </div>
+
+        <!-- DSA Roadmap -->
+        <div id="dsa-roadmap" class="roadmap-path active">
+          <div class="roadmap-step">
+            <h4>Arrays & Strings</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="array_basics.html">Array Basics</a></li>
+              <li><a href="two_pointer.html">Two Pointer Technique</a></li>
+              <li><a href="sliding_window.html">Sliding Window</a></li>
+              <li><a href="string_manipulation.html">String Manipulation</a></li>
+              <li><a href="arrays_quiz.html">Arrays Quiz</a></li>
+             
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 60%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Linked Lists & Stacks</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="implement_linkedlist.html">ImplementLinkedList</a></li>
+              <li><a href="stack_operations.html">Stack Operations</a></li>
+              <li><a href="linkedlist_quiz.html">Linked List Quiz</a></li>
+              
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 45%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Recursion & Backtracking</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="recursion_intro.html">Recursion Intro</a></li>
+              <li><a href="tail_head_recursion.html">Tail vs Head Recursion</a></li>
+              <li><a href="recursion_vs_iterative.html">Recursion vs Iterative</a></li>
+              
+              <li><a href="recursion_quiz.html">Recursion Quiz</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 40%"></div></div>
+          </div>
+        </div>
+
+        <!-- AI/ML Roadmap -->
+        <div id="aiml-roadmap" class="roadmap-path">
+          <div class="roadmap-step">
+            <h4>Machine Learning Fundamentals</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="ml_intro.html">ML Intro</a></li>
+              <li><a href="ml_fundamentals.html">ML Fundamentals</a></li>
+              <li><a href="supervised_learning.html">Supervised Learning</a></li>
+              <li><a href="unsupervised_learning.html">Unsupervised Learning</a></li>
+              <li><a href="regression_classification.html">Regression vs Classification</a></li>
+              <li><a href="ml_quiz.html">ML Quiz</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 50%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Deep Learning & NLP</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="deep_learning.html">Deep Learning</a></li>
+              <li><a href="nlp.html">Natural Language Processing</a></li>
+              <li><a href="ml_projects.html">Projects & Deployment</a></li>
+              
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 35%"></div></div>
+          </div>
+        </div>
+
+        <!-- Full Stack Web Development Roadmap -->
+        <div id="webdev-roadmap" class="roadmap-path">
+          <div class="roadmap-step">
+            <h4>Frontend Development</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="html_basics.html">HTML Basics, Semantic HTML, HTML Forms, Audio/Video, HTML5 features</a></li>
+              <li><a href="css_fundamentals.html">CSS Fundamentals including Flexbox, Grid, Responsive Design, Animations</a></li>
+              <li><a href="javascript_essentials.html">JavaScript Essentials (ES6+), DOM Manipulation, Events, Fetch/AJAX</a></li>
+              <li><a href="frontend_frameworks.html">Frontend Frameworks: React, Angular, Vue, State management, Routing</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 60%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Backend Development</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="backend_languages.html">Backend Languages: Node.js, Python, Ruby basics</a></li>
+              <li><a href="backend_frameworks.html">Backend Frameworks: Express.js, Django, Ruby on Rails</a></li>
+              <li><a href="api_development.html">RESTful APIs, Routing, Middleware, Authentication & Authorization</a></li>
+              <li><a href="databases.html">Databases: SQL (MySQL, PostgreSQL), NoSQL (MongoDB), ORM/ODM, Indexing, Transactions</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 45%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>DevOps & Deployment</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="docker_basics.html">Docker basics and containerization</a></li>
+              <li><a href="cicd_pipelines.html">CI/CD Pipelines automation</a></li>
+              <li><a href="cloud_deployment.html">Cloud Deployment (AWS, Azure, Vercel, Render)</a></li>
+              <li><a href="web_security.html">Web Security: Common vulnerabilities (CSRF, XSS), Secure coding practices</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 30%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Version Control</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="git_fundamentals.html">Git fundamentals and collaboration workflows</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 80%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Advanced Concepts</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="typescript.html">TypeScript, Redux, Serverless Architectures, Microservices</a></li>
+              <li><a href="fullstack_quiz.html">Full Stack Quiz</a></li>
+              <li><a href="fullstack_overview.html">Full Stack Overview</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 20%"></div></div>
+          </div>
+        </div>
+
+        <!-- System Design Roadmap -->
+        <div id="systemdesign-roadmap" class="roadmap-path">
+          <div class="roadmap-step">
+            <h4>Foundations</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="design_goals.html">Design Goals: Latency, Throughput, Availability, Consistency</a></li>
+              <li><a href="cap_theorem.html">CAP Theorem, Load Balancing, Caching Basics</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 50%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Storage & Databases</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="sql_vs_nosql.html">SQL vs NoSQL Databases</a></li>
+              <li><a href="db_scaling.html">Sharding, Replication, Indexing strategies</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 40%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Caching & Messaging</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="redis_cdn.html">Redis, CDN caching strategies</a></li>
+              <li><a href="message_queues_streams.html">Message Queues, Distributed Streams</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 35%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Design Patterns & Principles</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="microservices_monoliths_clientserver.html">Microservices, Monoliths, Client-Server model</a></li>
+            
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 30%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Systems Components</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="api_design.html">API Design, Rate Limiting, Authentication Systems</a></li>
+              <li><a href="rate_limiting.html">Rate Limiting</a></li>
+              <li><a href="authentication_systems.html">Authentication Systems</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 25%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Case Studies</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="url_shorteners.html">URL Shorteners</a></li>
+              <li><a href="feed_design.html">Feed Design</a></li>
+              <li><a href="chat_systems.html">Chat Systems</a></li>
+              <li><a href="search_engines.html">Search Engines</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 20%"></div></div>
+          </div>
+          <div class="roadmap-step">
+            <h4>Scaling & Performance</h4>
+            <p>Subtopics:</p>
+            <ul style="margin-left:18px;">
+              <li><a href="horizontal_vertical_scaling.html">Horizontal vs Vertical scaling</a></li>
+              <li><a href="database_scaling.html">Database scaling techniques</a></li>
+              <li><a href="consistent_hashing.html">Consistent Hashing</a></li>
+              <li><a href="systemdesign_quiz.html">System Design Quiz</a></li>
+              <li><a href="system_design_overview.html">System Design Overview</a></li>
+            </ul>
+            <div class="progress-bar"><div class="progress-fill" style="width: 15%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+
+    
+
+
+    <!-- Dashboard -->
+    <!-- Dashboard Section -->
+<div id="dashboard" class="content-section">
+  <h2>📊 Performance Dashboard</h2>
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-top:16px;">
+
+    <!-- Overall Interview Performance -->
+    <div style="background:#fff; padding:20px; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1);">
+      <h3>Interview Performance</h3>
+      <ul>
+        <li>Technical Questions Attempted: <span id="techAttempted">0</span></li>
+        <li>HR Questions Attempted: <span id="hrAttempted">0</span></li>
+        <li>Total Questions Attempted: <span id="totalAttempted">0</span></li>
+      </ul>
+    </div>
+
+    <!-- Roadmap Completion -->
+    <div style="background:#fff; padding:16px; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1);">
+      <h3>Roadmap Completion</h3>
+      <canvas id="roadmapChart" height="110"></canvas>
+    </div>
+
+    <!-- Skill Distribution -->
+    <div style="background:#fff; padding:16px; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1);">
+      <h3>Skill Distribution</h3>
+      <canvas id="skillsChart" height="120"></canvas>
+    </div>
+
+    <!-- Summary / Notes -->
+    <div style="background:#fff; padding:20px; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1);">
+      <h3>Summary</h3>
+      <p>Track your progress over time and improve your skills by practicing questions regularly.</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- Dashboard Script -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // Interview Performance counts sourced from stored progress
+  function updateInterviewPerformance() {
+    try {
+      const data = JSON.parse(localStorage.getItem('progressBySkill') || '{}');
+      const technicalSkills = ['DSA','DBMS','OS','Networking','System Design','Technical'];
+      const hrSkills = ['Behavioral','HR'];
+      const sumAttempts = (skills) => skills.reduce((acc, s) => acc + (data[s]?.attempts || 0), 0);
+      const tech = sumAttempts(technicalSkills);
+      const hr = sumAttempts(hrSkills);
+      const total = tech + hr;
+      const elT = document.getElementById('techAttempted');
+      const elH = document.getElementById('hrAttempted');
+      const elTot = document.getElementById('totalAttempted');
+      if (elT) elT.innerText = tech;
+      if (elH) elH.innerText = hr;
+      if (elTot) elTot.innerText = total;
+    } catch (e) {}
+  }
+  updateInterviewPerformance();
+
+  // Load progress from localStorage and compute skill percentages
+  function getProgressData() {
+    try {
+      const data = JSON.parse(localStorage.getItem('progressBySkill') || '{}');
+      const labels = Object.keys(data);
+      const values = labels.map(k => {
+        const a = data[k].attempts || 0; const c = data[k].correct || 0;
+        return a > 0 ? Math.round((c / a) * 100) : 0;
+      });
+      return { labels, values };
+    } catch(e) { return { labels: [], values: [] }; }
+  }
+
+  // Roadmap completion chart
+  const ctxRoadmap = document.getElementById('roadmapChart').getContext('2d');
+  const roadmapChart = new Chart(ctxRoadmap, {
+    type: 'doughnut',
+    data: {
+      labels: ['DSA', 'Web Dev', 'AI/ML', 'Interview Prep'],
+      datasets: [{
+        data: [60, 50, 40, 30], // example completion percentages
+        backgroundColor: ['#3498db', '#e67e22', '#2ecc71', '#9b59b6']
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { 
+        legend: { position: 'bottom' },
+        title: { display: true, text: 'Roadmap Completion %' }
+      }
+    }
+  });
+
+  // Skill distribution chart (dynamic from practice)
+  const ctxSkills = document.getElementById('skillsChart').getContext('2d');
+  const palette = ['#3498db', '#e67e22', '#2ecc71', '#9b59b6', '#f1c40f', '#16a085', '#c0392b', '#8e44ad'];
+  function buildSkillsChart() {
+    const { labels, values } = getProgressData();
+    return new Chart(ctxSkills, {
+      type: 'doughnut',
+      data: {
+        labels: labels.length ? labels : ['No Data'],
+        datasets: [{
+          label: 'Proficiency (%)',
+          data: values.length ? values : [100],
+          backgroundColor: labels.map((_, i) => palette[i % palette.length])
+        }]
+      },
+      options: { 
+        responsive: true, 
+        plugins: { 
+          legend: { position: 'bottom' },
+          title: { display: true, text: 'Skill Proficiency %' }
+        } 
+      }
+    });
+  }
+  let skillsChart = buildSkillsChart();
+
+  // Refresh chart when page becomes visible (after practice sessions)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const { labels, values } = getProgressData();
+      skillsChart.data.labels = labels.length ? labels : ['No Data'];
+      skillsChart.data.datasets[0].data = values.length ? values : [100];
+      skillsChart.data.datasets[0].backgroundColor = labels.map((_, i) => palette[i % palette.length]);
+      skillsChart.update();
+    }
+  });
+</script>
+
+
+    <!-- Peers -->
+    <!-- Peer Groups -->
+<div id="peers" class="content-section">
+  <h2>👥 Peer Learning Groups</h2>
+  <p>Join a group to discuss topics, share resources, and get updates. You can also suggest a new group below!</p>
+  <div class="peer-groups">
+    <div class="peer-card">
+      <div class="avatar">DS</div>
+      <div class="peer-info">
+        <h4>DSA Masters Group</h4>
+        <p>24 members • Active daily</p>
+        <p class="desc">For students focused on Data Structures & Algorithms. Admin: Priya S.</p>
+        <button class="btn btn-primary" onclick="joinGroup(this)">Join Group</button>
+      </div>
+    </div>
+    <div class="peer-card">
+      <div class="avatar">ML</div>
+      <div class="peer-info">
+        <h4>AI/ML Enthusiasts</h4>
+        <p>30 members • Active weekly</p>
+        <p class="desc">Discuss machine learning, projects, and competitions. Admin: Rahul K.</p>
+        <button class="btn btn-primary" onclick="joinGroup(this)">Join Group</button>
+      </div>
+    </div>
+    <div class="peer-card">
+      <div class="avatar">WEB</div>
+      <div class="peer-info">
+        <h4>Full Stack Developers</h4>
+        <p>18 members • Active daily</p>
+        <p class="desc">Web dev, React, Node.js, and deployment tips. Admin: Sneha T.</p>
+        <button class="btn btn-primary" onclick="joinGroup(this)">Join Group</button>
+      </div>
+    </div>
+    <div class="peer-card">
+      <div class="avatar">SD</div>
+      <div class="peer-info">
+        <h4>System Design Circle</h4>
+        <p>12 members • Active weekly</p>
+        <p class="desc">System design interviews, architecture, scalability. Admin: Arjun M.</p>
+        <button class="btn btn-primary" onclick="joinGroup(this)">Join Group</button>
+      </div>
+    </div>
+    <div class="peer-card">
+      <div class="avatar">INT</div>
+      <div class="peer-info">
+        <h4>Interview Prep Squad</h4>
+        <p>20 members • Active daily</p>
+        <p class="desc">HR, technical, and behavioral interview practice. Admin: Kavya R.</p>
+        <button class="btn btn-primary" onclick="joinGroup(this)">Join Group</button>
+      </div>
+    </div>
+  </div>
+  <div class="suggest-group" style="margin-top:30px;">
+    <h3>Suggest a New Group</h3>
+    <form id="suggestForm" onsubmit="suggestGroup(event)">
+      <input type="text" id="groupName" placeholder="Group Name" required style="padding:8px; margin-right:8px;">
+      <input type="text" id="groupDesc" placeholder="Short Description" required style="padding:8px; margin-right:8px;">
+      <button type="submit" class="btn btn-primary">Suggest</button>
+    </form>
+    <div id="suggestMsg" style="margin-top:10px; color:green;"></div>
+  </div>
+</div>
+
+<style>
+  .peer-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  .peer-card {
+    display: flex;
+    align-items: center;
+    background: #f5f5f5;
+    padding: 15px;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    gap: 15px;
+  }
+
+  .avatar {
+    width: 60px;
+    height: 60px;
+    background: #3498db;
+    color: white;
+    font-weight: bold;
+    font-size: 24px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .peer-info h4 {
+    margin: 0;
+  }
+
+  .peer-info p {
+    margin: 5px 0;
+    font-size: 14px;
+    color: #555;
+  }
+  .peer-info .desc {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 8px;
+  }
+
+  .peer-info button {
+    padding: 6px 12px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+function joinGroup(button) {
+  if(button.innerText === "Join Group") {
+    button.innerText = "Joined ✅";
+    button.disabled = true;
+  }
+}
+
+function suggestGroup(e) {
+  e.preventDefault();
+  const name = document.getElementById('groupName').value.trim();
+  const desc = document.getElementById('groupDesc').value.trim();
+  if(name && desc) {
+    document.getElementById('suggestMsg').innerText = `Thanks! Your suggestion for "${name}" has been received.`;
+    document.getElementById('suggestForm').reset();
+    setTimeout(()=>{document.getElementById('suggestMsg').innerText='';}, 4000);
+  }
+}
+</script>
+
+  <script>
+    // ✅ Switching between roadmaps
+    function showRoadmap(path) {
+      document.querySelectorAll(".roadmap-path").forEach(el => el.classList.remove("active"));
+      document.getElementById(path + "-roadmap").classList.add("active");
+    }
+  </script>
+  <script src="index.js"></script>
+  <script src="search.js"></script>
+</body>
+</html>

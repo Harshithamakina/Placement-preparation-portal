@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login | AI Learning Mentor</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    body { background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); min-height:100vh; display:flex; align-items:center; justify-content:center; }
+    .login-container { background:white; padding:40px 30px; border-radius:20px; box-shadow:0 8px 24px rgba(0,0,0,0.12); width:350px; }
+    .login-container h2 { text-align:center; margin-bottom:24px; color:#764ba2; }
+    .login-container label { display:block; margin-bottom:8px; font-weight:500; }
+    .login-container input { width:100%; padding:10px; margin-bottom:18px; border-radius:8px; border:1px solid #ccc; }
+    .login-container button { width:100%; padding:12px; border:none; border-radius:8px; background:linear-gradient(135deg,#667eea,#764ba2); color:white; font-weight:bold; font-size:16px; cursor:pointer; }
+    .login-container button:hover { background:linear-gradient(135deg,#764ba2,#667eea); }
+    .error-msg { color:#d9534f; text-align:center; margin-bottom:12px; }
+    .signup-link { text-align:center; margin-top:10px; }
+    .signup-link a { color:#007bff; text-decoration:none; }
+    .signup-link a:hover { text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h2>Sign In</h2>
+    <form id="loginForm" onsubmit="return handleLogin(event)">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" required />
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required />
+      <div class="error-msg" id="errorMsg"></div>
+      <button type="submit">Login</button>
+    </form>
+    <div class="signup-link">
+      Don't have an account? <a href="signup.html">Sign up</a>
+    </div>
+  </div>
+  <script>
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      // Simple demo: accept any non-empty username/password
+      if(username && password) {
+        localStorage.setItem('user', username);
+        window.location.href = 'index.html';
+        return false;
+      } else {
+        document.getElementById('errorMsg').innerText = 'Please enter both username and password.';
+        return false;
+      }
+    }
+    // Signup handled by link to signup.html
+  </script>
+</body>
+</html>

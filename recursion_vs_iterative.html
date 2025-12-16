@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Recursion vs Iterative - DSA Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🔁 Recursion vs Iterative</h1>
+    <p>Comparing recursive and iterative approaches in algorithm design</p>
+    <div style="margin-top: 15px;">
+      
+      <a href="index.html" class="nav-link">Back to Roadmap</a>
+      <a href="recursion_quiz.html" class="nav-link">Next: Recursion Quiz →</a>
+    </div>
+  </div>
+
+  <div class="content">
+    <h2>🎯 Recursion</h2>
+    <p>Recursion solves problems by calling the same function with smaller inputs, typically providing elegant and natural solutions for divide-and-conquer problems, trees, and graphs.</p>
+
+    <div class="algorithm-explanation">
+      <h4>Recursive Factorial Example</h4>
+      <div class="code-block">
+<pre>int factorial(int n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}</pre>
+      </div>
+    </div>
+
+    <h2>🎯 Iterative</h2>
+    <p>Iterative solutions use loops to repeat steps until a condition is met, often being more memory-efficient by avoiding call stack overhead.</p>
+
+    <div class="algorithm-explanation">
+      <h4>Iterative Factorial Example</h4>
+      <div class="code-block">
+<pre>int factorial_iterative(int n) {
+  int result = 1;
+  for (int i = 2; i <= n; i++) {
+    result *= i;
+  }
+  return result;
+}</pre>
+      </div>
+    </div>
+
+    <h3>✅ Comparison</h3>
+    <ul>
+      <li><strong>Readability:</strong> Recursive solutions are often easier to write and understand for problems naturally defined recursively.</li>
+      <li><strong>Memory:</strong> Iterative approaches usually use less memory (no call stack).</li>
+      <li><strong>Performance:</strong> Iterative solutions avoid function call overhead and stack overflow.</li>
+      <li><strong>Optimization:</strong> Some recursive solutions (tail recursion) can be optimized to iterative equivalents.</li>
+    </ul>
+
+    <div class="tip">
+      <strong>🎯 Practice Exercise:</strong> Rewrite a recursive Fibonacci function into an iterative version and compare performance.
+    </div>
+
+    <div style="margin-top: 40px; text-align: center;">
+      
+      <a href="recursion_quiz.html" class="btn btn-primary" style="margin-left: 20px;">Next: Recursion Quiz</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+ <html lang="en">
+   <head> <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+      <title>Recursion Introduction - DSA Learning</title> <link rel="stylesheet" href="index.css" />
+       <style> .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; } .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; } .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; } .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; } .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; } h3 { color: #2c3e50; margin-top: 30px; } .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; } .nav-link:hover { text-decoration: underline; } </style> </head>
+        <body>
+           <div class="container">
+             <div class="header"> 
+              <h1>🔄 Recursion Introduction</h1> 
+              <p>Fundamental concept of functions calling themselves to solve problems</p>
+               
+                 <a href="index.html" class="nav-link">Back to Roadmap</a>
+                  <a href="tail_head_recursion.html" class="nav-link">Next: Tail vs Head Recursion  →</a>
+                 </div> </div> <div class="content"> 
+                  <h2>🎯 What is Recursion?</h2> <p>Recursion is a programming technique where a function calls itself to solve smaller instances of the same problem until reaching a base case.</p>
+  text
+  <div class="algorithm-explanation">
+    <h4>Key Points of Recursion</h4>
+    <ul>
+      <li><strong>Base Case:</strong> The condition where recursion stops to prevent infinite calls.</li>
+      <li><strong>Recursive Case:</strong> The part where the function calls itself with a smaller or simpler input.</li>
+      <li><strong>Breaks complex problems:</strong> Divides problem into smaller subproblems.</li>
+    </ul>
+  </div>
+  
+  <h3>🧮 Simple Recursion Example: Factorial</h3>
+  <div class="code-block">
+  <pre>// Factorial calculation using recursion in C++ int factorial(int n) {   if (n <= 1) {     return 1; // Base case   }   return n * factorial(n - 1); // Recursive case } // Usage #include &lt;iostream&gt; int main() {   int num = 5;   std::cout &lt;&lt; "Factorial of " &lt;&lt; num &lt;&lt; " is " &lt;&lt; factorial(num) &lt;&lt; std::endl;   return 0; }</pre>
+  text
+  </div>
+  
+  <h3>🛠️ Recursive Tree Explanation</h3>
+  <p>Each recursive call creates a branch in the call tree. The tree depth is determined by the base case and recursive reduction.</p>
+  <p>For factorial(5), calls unfold as factorial(5) → factorial(4) → factorial(3) … until factorial(1).</p>
+  
+  <h3>✅ Advantages of Recursion</h3>
+  <ul>
+    <li>Code can be simpler and cleaner for divide-and-conquer problems</li>
+    <li>Useful for exploring tree and graph structures naturally</li>
+    <li>Helps break complex problems into smaller manageable parts</li>
+  </ul>
+  
+  <h3>❌ Disadvantages of Recursion</h3>
+  <ul>
+    <li>Can lead to high memory usage due to call stack</li>
+    <li>Risk of stack overflow if base case is missing or incorrect</li>
+    <li>Sometimes iterative solutions are more efficient</li>
+  </ul>
+  
+  <div class="tip">
+    <strong>🎯 Practice Exercise:</strong> Write a recursive function to compute the nth Fibonacci number and analyze its time complexity.
+  </div>
+  
+  <h3>🔗 Useful Resources</h3>
+  <ul>
+    <li><a href="https://www.geeksforgeeks.org/recursion/" target="_blank">GeeksforGeeks Recursion Tutorial</a></li>
+    <li><a href="https://www.programiz.com/cpp-programming/recursion" target="_blank">Programiz: C++ Recursion</a></li>
+    <li><a href="https://leetcode.com/tag/recursion/" target="_blank">LeetCode Recursion Problems</a></li>
+  </ul>
+  
+  <div style="margin-top: 40px; text-align: center;">
+    
+    <a href="tail_head_recursion.html" class="btn btn-primary" style="margin-left: 20px;">Next: Tail vs Head Recursion</a>
+  </div>
+  </div> </div> <script src="index.js"></script> </body> </html>

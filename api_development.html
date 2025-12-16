@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>API Development - Full Stack Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .method-card { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 10px 0; border-left: 4px solid #007bff; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔌 API Development</h1>
+      <p>Master RESTful APIs, Authentication, and Middleware</p>
+      <div style="margin-top: 15px;">
+        <a href="backend_frameworks.html" class="nav-link">← Previous: Backend Frameworks</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="databases.html" class="nav-link">Next: Databases →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is API Development?</h2>
+      <p><strong>API (Application Programming Interface)</strong> development involves creating endpoints that allow different applications to communicate with each other. RESTful APIs are the most common standard for web services.</p>
+
+      <h3>🔄 RESTful API Principles</h3>
+      <p>REST (Representational State Transfer) is an architectural style for designing networked applications.</p>
+
+      <h4>REST Principles</h4>
+      <ul>
+        <li><strong>Stateless:</strong> Each request contains all necessary information</li>
+        <li><strong>Client-Server:</strong> Separation of concerns</li>
+        <li><strong>Cacheable:</strong> Responses can be cached for performance</li>
+        <li><strong>Uniform Interface:</strong> Consistent API design</li>
+        <li><strong>Layered System:</strong> Architecture can have multiple layers</li>
+      </ul>
+
+      <h4>HTTP Methods</h4>
+      <div class="method-card">
+        <strong>GET:</strong> Retrieve data (safe, idempotent)
+      </div>
+      <div class="method-card">
+        <strong>POST:</strong> Create new resources
+      </div>
+      <div class="method-card">
+        <strong>PUT:</strong> Update/replace entire resource (idempotent)
+      </div>
+      <div class="method-card">
+        <strong>PATCH:</strong> Partial update of resource
+      </div>
+      <div class="method-card">
+        <strong>DELETE:</strong> Remove resource (idempotent)
+      </div>
+
+      <h4>RESTful URL Design</h4>
+      <div class="code-block">
+<pre>Resource-based URLs:
+GET    /api/users           # Get all users
+GET    /api/users/123       # Get user with ID 123
+POST   /api/users           # Create new user
+PUT    /api/users/123       # Update user 123 completely
+PATCH  /api/users/123       # Update user 123 partially
+DELETE /api/users/123       # Delete user 123
+
+Nested resources:
+GET    /api/users/123/posts     # Get posts by user 123
+POST   /api/users/123/posts     # Create post for user 123
+GET    /api/posts/456/comments  # Get comments for post 456
+
+Query parameters:
+GET /api/users?page=2&limit=10&sort=name&filter=active</pre>
+      </div>
+
+      <h3>🛠️ Building RESTful APIs</h3>
+
+      <h4>Express.js API Example</h4>
+      <div class="code-block">
+<pre>const express = require('express');
+const app = express();
+
+// Middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Mock database
+let users = [
+  { id: 1, name: 'Alice', email: 'alice@example.com', active: true },
+  { id: 2, name: 'Bob', email: 'bob@example.com', active: false }
+];
+let nextId = 3;
+
+// GET /api/users - Get all users with filtering and pagination
+app.get('/api/users', (req, res) => {
+  let result = [...users];
+  
+  // Filter by active status
+  if (req.query.active !== undefined) {
+    const isActive = req.query.active === 'true';
+    result = result.filter(user => user.active === isActive);
+  }
+  
+  // Search by name
+  if (req.query.search) {
+    result = result.filter(user => 
+      user.name.toLowerCase().includes(req.query.search.toLowerCase())
+    );
+  }
+  
+  // Pagination
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 10;
+  const startIndex = (page - 1) * limit;
+  const endIndex = page * limit;
+  
+  const paginatedResult = result.slice(startIndex, endIndex);
+  
+  res.json({
+    users: paginatedResult,
+    pagination: {
+      page,
+      limit,
+      total: result.length,
+      totalPages: Math.ceil(result.length / limit)
+    }
+  });
+});
+
+// GET /api/users/:id - Get specific user
+app.get('/api/users/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const user = users.find(u => u.id === id);
+  
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  
+  res.json(user);
+});
+
+// POST /api/users - Create new user
+app.post('/api/users', (req, res) => {
+  const { name, email } = req.body;
+  
+  // Validation
+  if (!name || !email) {
+    return res.status(400).json({ 
+      error: 'Name and email are required' 
+    });
+  }
+  
+  // Check if email already exists
+  if (users.find(u => u.email === email)) {
+    return res.status(409).json({ 
+      error: 'Email already exists' 
+    });
+  }
+  
+  const newUser = {
+    id: nextId++,
+    name,
+    email,
+    active: true
+  };
+  
+  users.push(newUser);
+  res.status(201).json(newUser);
+});
+
+// PUT /api/users/:id - Update user completely
+app.put('/api/users/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const userIndex = users.findIndex(u => u.id === id);
+  
+  if (userIndex === -1) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  
+  const { name, email, active } = req.body;
+  
+  if (!name || !email) {
+    return res.status(400).json({ 
+      error: 'Name and email are required' 
+    });
+  }
+  
+  users[userIndex] = {
+    id,
+    name,
+    email,
+    active: active !== undefined ? active : true
+  };
+  
+  res.json(users[userIndex]);
+});
+
+// PATCH /api/users/:id - Update user partially
+app.patch('/api/users/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const userIndex = users.findIndex(u => u.id === id);
+  
+  if (userIndex === -1) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  
+  // Only update provided fields
+  const updates = {};
+  if (req.body.name !== undefined) updates.name = req.body.name;
+  if (req.body.email !== undefined) updates.email = req.body.email;
+  if (req.body.active !== undefined) updates.active = req.body.active;
+  
+  users[userIndex] = { ...users[userIndex], ...updates };
+  res.json(users[userIndex]);
+});
+
+// DELETE /api/users/:id - Delete user
+app.delete('/api/users/:id', (req, res) => {
+  const id = parseInt(req.params.id);
+  const userIndex = users.findIndex(u => u.id === id);
+  
+  if (userIndex === -1) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  
+  users.splice(userIndex, 1);
+  res.status(204).send(); // No content
+});</pre>
+      </div>
+
+      <h3>🔐 Authentication & Authorization</h3>
+
+      <h4>JWT Authentication</h4>
+      <div class="code-block">
+<pre>const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+
+// Authentication middleware
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+  
+  if (!token) {
+    return res.status(401).json({ error: 'Access token required' });
+  }
+  
+  jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, user) => {
+    if (err) {
+      return res.status(403).json({ error: 'Invalid or expired token' });
+    }
+    req.user = user;
+    next();
+  });
+};
+
+// Authorization middleware (role-based)
+const authorizeRole = (roles) => {
+  return (req, res, next) => {
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ 
+        error: 'Insufficient permissions' 
+      });
+    }
+    next();
+  };
+};
+
+// Login endpoint
+app.post('/api/auth/login', async (req, res) => {
+  const { email, password } = req.body;
+  
+  // Find user (in real app, this would be from database)
+  const user = users.find(u => u.email === email);
+  if (!user) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+  
+  // Verify password
+  const isValidPassword = await bcrypt.compare(password, user.hashedPassword);
+  if (!isValidPassword) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+  
+  // Generate tokens
+  const accessToken = jwt.sign(
+    { userId: user.id, email: user.email, role: user.role },
+    process.env.ACCESS_TOKEN_SECRET,
+    { expiresIn: '15m' }
+  );
+  
+  const refreshToken = jwt.sign(
+    { userId: user.id },
+    process.env.REFRESH_TOKEN_SECRET,
+    { expiresIn: '7d' }
+  );
+  
+  res.json({ accessToken, refreshToken });
+});
+
+// Protected route example
+app.get('/api/admin/users', 
+  authenticateToken, 
+  authorizeRole(['admin']), 
+  (req, res) => {
+    res.json({ users, requestedBy: req.user.email });
+  }
+);</pre>
+      </div>
+
+      <h3>🔧 Middleware</h3>
+      <p>Middleware functions execute during the request-response cycle and can modify requests, responses, or terminate the cycle.</p>
+
+      <h4>Common Middleware Examples</h4>
+      <div class="code-block">
+<pre>// Logging middleware
+const requestLogger = (req, res, next) => {
+  const timestamp = new Date().toISOString();
+  console.log(`${timestamp} - ${req.method} ${req.path}`);
+  console.log('Body:', req.body);
+  console.log('Query:', req.query);
+  next();
+};
+
+// Rate limiting middleware
+const rateLimit = require('express-rate-limit');
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  message: {
+    error: 'Too many requests from this IP, please try again later.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// CORS middleware
+const cors = require('cors');
+const corsOptions = {
+  origin: function (origin, callback) {
+    const allowedOrigins = ['http://localhost:3000', 'https://myapp.com'];
+    if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  optionsSuccessStatus: 200
+};
+
+// Input validation middleware
+const { body, validationResult } = require('express-validator');
+
+const validateUser = [
+  body('name').trim().isLength({ min: 2, max: 50 })
+    .withMessage('Name must be between 2 and 50 characters'),
+  body('email').isEmail().normalizeEmail()
+    .withMessage('Must be a valid email'),
+  body('password').isLength({ min: 8 })
+    .withMessage('Password must be at least 8 characters'),
+  
+  (req, res, next) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: errors.array()
+      });
+    }
+    next();
+  }
+];
+
+// Error handling middleware (must be last)
+const errorHandler = (err, req, res, next) => {
+  console.error(err.stack);
+  
+  // Mongoose validation error
+  if (err.name === 'ValidationError') {
+    return res.status(400).json({
+      error: 'Validation Error',
+      details: Object.values(err.errors).map(e => e.message)
+    });
+  }
+  
+  // JWT errors
+  if (err.name === 'JsonWebTokenError') {
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+  
+  // Default error
+  res.status(500).json({ 
+    error: 'Internal Server Error',
+    message: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong'
+  });
+};
+
+// Apply middleware
+app.use(requestLogger);
+app.use(limiter);
+app.use(cors(corsOptions));
+app.post('/api/users', validateUser, createUser);
+app.use(errorHandler);</pre>
+      </div>
+
+      <h3>📊 API Response Standards</h3>
+
+      <h4>HTTP Status Codes</h4>
+      <div class="code-block">
+<pre>Success Responses:
+200 OK          - Successful GET, PUT, PATCH
+201 Created     - Successful POST
+204 No Content  - Successful DELETE
+
+Client Error Responses:
+400 Bad Request        - Invalid request syntax
+401 Unauthorized       - Authentication required
+403 Forbidden         - Insufficient permissions
+404 Not Found         - Resource doesn't exist
+409 Conflict          - Resource conflict (duplicate)
+422 Unprocessable     - Validation errors
+
+Server Error Responses:
+500 Internal Server Error - Server error
+502 Bad Gateway          - Invalid response from upstream
+503 Service Unavailable  - Server temporarily overloaded</pre>
+      </div>
+
+      <h4>Response Format Standards</h4>
+      <div class="code-block">
+<pre>// Success response
+{
+  "success": true,
+  "data": {
+    "id": 123,
+    "name": "John Doe",
+    "email": "john@example.com"
+  },
+  "message": "User created successfully"
+}
+
+// Error response
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Validation errors occurred",
+    "details": [
+      {
+        "field": "email",
+        "message": "Email is required"
+      }
+    ]
+  }
+}
+
+// Paginated response
+{
+  "success": true,
+  "data": [...],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 150,
+    "totalPages": 15,
+    "hasNext": true,
+    "hasPrev": false
+  }
+}</pre>
+      </div>
+
+      <h3>📝 API Documentation</h3>
+
+      <h4>OpenAPI/Swagger Documentation</h4>
+      <div class="code-block">
+<pre>const swaggerJsdoc = require('swagger-jsdoc');
+const swaggerUi = require('swagger-ui-express');
+
+const options = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'User Management API',
+      version: '1.0.0',
+      description: 'A simple Express User Management API'
+    },
+    servers: [
+      {
+        url: 'http://localhost:3000',
+        description: 'Development server'
+      }
+    ],
+  },
+  apis: ['./routes/*.js'], // paths to files containing OpenAPI definitions
+};
+
+const specs = swaggerJsdoc(options);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
+
+/**
+ * @swagger
+ * /api/users:
+ *   get:
+ *     summary: Get all users
+ *     tags: [Users]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: List of users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 users:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/User'
+ */</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 API Design Best Practices:</strong>
+        <ul>
+          <li>Use nouns for resources, not verbs</li>
+          <li>Be consistent with naming conventions</li>
+          <li>Version your APIs (/api/v1/users)</li>
+          <li>Use appropriate HTTP status codes</li>
+          <li>Implement proper error handling</li>
+          <li>Document your APIs thoroughly</li>
+        </ul>
+      </div>
+
+      <h3>🧪 API Testing</h3>
+      <div class="code-block">
+<pre>// Jest + Supertest
+const request = require('supertest');
+const app = require('../app');
+
+describe('Users API', () => {
+  describe('GET /api/users', () => {
+    test('should return list of users', async () => {
+      const response = await request(app)
+        .get('/api/users')
+        .expect(200);
+      
+      expect(response.body.users).toBeDefined();
+      expect(Array.isArray(response.body.users)).toBe(true);
+    });
+    
+    test('should handle pagination', async () => {
+      const response = await request(app)
+        .get('/api/users?page=1&limit=5')
+        .expect(200);
+      
+      expect(response.body.pagination.page).toBe(1);
+      expect(response.body.pagination.limit).toBe(5);
+    });
+  });
+  
+  describe('POST /api/users', () => {
+    test('should create new user', async () => {
+      const userData = {
+        name: 'Test User',
+        email: 'test@example.com'
+      };
+      
+      const response = await request(app)
+        .post('/api/users')
+        .send(userData)
+        .expect(201);
+      
+      expect(response.body.name).toBe(userData.name);
+      expect(response.body.email).toBe(userData.email);
+    });
+    
+    test('should return validation error for invalid data', async () => {
+      const response = await request(app)
+        .post('/api/users')
+        .send({ name: 'Test' }) // Missing email
+        .expect(400);
+      
+      expect(response.body.error).toBeDefined();
+    });
+  });
+});</pre>
+      </div>
+
+      <h3>⚡ Performance & Security</h3>
+      <ul>
+        <li><strong>Caching:</strong> Implement Redis or in-memory caching</li>
+        <li><strong>Compression:</strong> Gzip response compression</li>
+        <li><strong>Rate Limiting:</strong> Prevent API abuse</li>
+        <li><strong>Input Validation:</strong> Sanitize and validate all inputs</li>
+        <li><strong>HTTPS:</strong> Use SSL/TLS encryption</li>
+        <li><strong>API Keys:</strong> Control access to your API</li>
+        <li><strong>Monitoring:</strong> Log and monitor API usage</li>
+      </ul>
+
+      <h3>✅ Best Practices</h3>
+      <ul>
+        <li>Use consistent URL naming conventions</li>
+        <li>Implement proper HTTP status codes</li>
+        <li>Version your APIs from the start</li>
+        <li>Provide meaningful error messages</li>
+        <li>Use pagination for large datasets</li>
+        <li>Implement proper authentication and authorization</li>
+        <li>Document your APIs comprehensively</li>
+        <li>Test all endpoints thoroughly</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Build a complete REST API for a library management system with books, authors, and users. Include authentication, role-based authorization, search functionality, and comprehensive documentation.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://restfulapi.net/" target="_blank">RESTful API Design Guide</a></li>
+        <li><a href="https://swagger.io/" target="_blank">Swagger/OpenAPI Documentation</a></li>
+        <li><a href="https://www.postman.com/" target="_blank">Postman - API Testing</a></li>
+        <li><a href="https://httpstatuses.com/" target="_blank">HTTP Status Codes Reference</a></li>
+        <li><a href="https://jwt.io/" target="_blank">JWT.io - JSON Web Tokens</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="databases.html" class="btn btn-primary">Next: Learn Databases →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

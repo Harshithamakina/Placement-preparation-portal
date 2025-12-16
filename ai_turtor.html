@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Turtor — Chat</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #f5f5f5; }
+    .chat-page-wrapper { display: flex; flex-direction: column; height: 100vh; }
+    .chat-header { background: #fff; padding: 16px 20px; border-bottom: 1px solid #e6e6e6; display: flex; justify-content: space-between; align-items: center; }
+    .chat-header h2 { margin: 0; font-size: 20px; }
+    .btn-back { background: transparent; border: 1px solid #ddd; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    .btn-back:hover { background: #f0f0f0; }
+    .chat-main { flex: 1; display: flex; flex-direction: column; }
+    .chat-window { flex: 1; overflow-y: auto; padding: 20px; max-width: 900px; margin: 0 auto; width: 100%; }
+    .message { margin: 12px 0; display: flex; }
+    .message.user { justify-content: flex-end; }
+    .bubble { max-width: 70%; padding: 12px 16px; border-radius: 14px; line-height: 1.5; font-size: 15px; word-wrap: break-word; }
+    .bubble.user { background: #3498db; color: #fff; border-bottom-right-radius: 4px; }
+    .bubble.assistant { background: #f1f1f1; color: #111; border-bottom-left-radius: 4px; }
+    .input-footer { background: #fff; padding: 20px; border-top: 1px solid #e6e6e6; }
+    .input-wrapper { max-width: 900px; margin: 0 auto; width: 100%; display: flex; gap: 10px; }
+    .input-wrapper input { flex: 1; padding: 12px 16px; border: 1px solid #ddd; border-radius: 24px; font-size: 15px; }
+    .input-wrapper button { padding: 10px 20px; background: #3498db; color: #fff; border: none; border-radius: 24px; cursor: pointer; font-size: 14px; }
+    .input-wrapper button:disabled { background: #bdc3c7; cursor: not-allowed; }
+    .input-wrapper button:hover:not(:disabled) { background: #2980b9; }
+  </style>
+</head>
+<body>
+  <div class="chat-page-wrapper">
+    <div class="chat-header">
+      <h2>🤖 AI Turtor</h2>
+      <button class="btn-back" id="backBtn">← Back</button>
+    </div>
+
+    <div class="chat-main">
+      <div id="chatWindow" class="chat-window" aria-live="polite"></div>
+    </div>
+
+    <div class="input-footer">
+      <div class="input-wrapper">
+        <input id="messageInput" placeholder="Ask me anything... (press Enter to send)" />
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chatWindow = document.getElementById('chatWindow');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const backBtn = document.getElementById('backBtn');
+
+    backBtn.addEventListener('click', () => { window.location.href = 'index.html'; });
+
+    function appendMessage(role, text) {
+      const wrap = document.createElement('div');
+      wrap.className = 'message ' + (role === 'user' ? 'user' : 'assistant');
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble ' + (role === 'user' ? 'user' : 'assistant');
+      bubble.textContent = text;
+      wrap.appendChild(bubble);
+      chatWindow.appendChild(wrap);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function setLoading(yes) {
+      sendBtn.disabled = yes;
+      sendBtn.textContent = yes ? 'Thinking…' : 'Send';
+    }
+
+    async function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text) return;
+      appendMessage('user', text);
+      messageInput.value = '';
+      setLoading(true);
+
+      // Simulate AI response
+      await new Promise(r => setTimeout(r, 800));
+      
+      const responses = [
+        'That\'s a great question! Could you provide more details?',
+        'Interesting! Let me think about that.',
+        'I\'m here to help. Tell me more!',
+        'That\'s a complex topic. What specific aspect would you like to explore?',
+        'Great question! I\'m learning from your queries.'
+      ];
+      
+      const reply = responses[Math.floor(Math.random() * responses.length)];
+      appendMessage('assistant', reply);
+      setLoading(false);
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    messageInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+    // Welcome message
+    appendMessage('assistant', 'Hi! 👋 I\'m your AI Turtor. Ask me anything about DSA, web development, AI/ML, system design, or interview prep!');
+  </script>
+</body>
+</html>

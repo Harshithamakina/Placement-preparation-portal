@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Redis & CDN - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .cache-strategy { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #dc3545; }
+    .cdn-benefits { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    .architecture-diagram { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; text-align: center; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>⚡ Redis & CDN Caching</h1>
+      <p>Master caching strategies and content delivery networks</p>
+      <div style="margin-top: 15px;">
+        <a href="db_scaling.html" class="nav-link">← Previous: Database Scaling</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="message_queues_streams.html" class="nav-link">Next: Message Queues & Streams →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is Caching?</h2>
+      <p>Caching stores frequently accessed data in fast storage to reduce latency, decrease load on backend systems, and improve user experience. Redis and CDNs are two essential caching technologies.</p>
+
+      <div class="architecture-diagram">
+        <h4>📊 Caching Hierarchy</h4>
+        <p><strong>Browser Cache</strong> → <strong>CDN</strong> → <strong>Load Balancer Cache</strong> → <strong>Application Cache (Redis)</strong> → <strong>Database</strong></p>
+      </div>
+
+      <h3>🔴 Redis - In-Memory Data Store</h3>
+      <p>Redis is an open-source, in-memory data structure store used as a database, cache, and message broker.</p>
+
+      <h4>Redis Data Types and Operations</h4>
+      <div class="code-block">
+<pre># String Operations
+SET user:1000:name "John Doe"
+GET user:1000:name
+MSET user:1000:email "john@example.com" user:1000:age 30
+MGET user:1000:name user:1000:email user:1000:age
+
+# Expiration
+SETEX session:abc123 3600 "user_data"  # Expires in 1 hour
+EXPIRE user:1000:name 300               # Expire in 5 minutes
+TTL user:1000:name                      # Check time to live
+
+# Hash Operations (for objects)
+HSET user:1001 name "Jane Doe" email "jane@example.com" age 28
+HGET user:1001 name
+HGETALL user:1001
+HINCRBY user:1001 age 1
+
+# List Operations (for queues, recent items)
+LPUSH notifications "New message from Alice"
+LPUSH notifications "Friend request from Bob"
+LRANGE notifications 0 9        # Get 10 most recent
+LPOP notifications              # Remove and return first item
+
+# Set Operations (for unique items, tags)
+SADD user:1000:interests "programming" "music" "sports"
+SMEMBERS user:1000:interests
+SISMEMBER user:1000:interests "programming"
+SINTER user:1000:interests user:1001:interests  # Common interests
+
+# Sorted Sets (for leaderboards, rankings)
+ZADD leaderboard 1500 "player1" 1200 "player2" 1800 "player3"
+ZRANGE leaderboard 0 -1 WITHSCORES    # Get all with scores
+ZREVRANGE leaderboard 0 9 WITHSCORES  # Top 10 players
+ZINCRBY leaderboard 100 "player1"     # Increase score</pre>
+      </div>
+
+      <h4>Redis Caching Patterns</h4>
+
+      <div class="cache-strategy">
+        <h5>🔄 Cache-Aside (Lazy Loading)</h5>
+        <p>Application manages cache directly, loading data on cache miss.</p>
+        <div class="code-block">
+<pre>// Node.js with Redis cache-aside pattern
+const redis = require('redis');
+const client = redis.createClient();
+
+class UserService {
+    async getUser(userId) {
+        const cacheKey = `user:${userId}`;
+        
+        // Try to get from cache first
+        try {
+            const cachedUser = await client.get(cacheKey);
+            if (cachedUser) {
+                console.log('Cache hit for user:', userId);
+                return JSON.parse(cachedUser);
+            }
+        } catch (error) {
+            console.error('Cache error:', error);
+        }
+        
+        // Cache miss - fetch from database
+        console.log('Cache miss for user:', userId);
+        const user = await this.fetchUserFromDatabase(userId);
+        
+        if (user) {
+            // Store in cache with TTL
+            try {
+                await client.setex(cacheKey, 3600, JSON.stringify(user));
+            } catch (error) {
+                console.error('Cache write error:', error);
+            }
+        }
+        
+        return user;
+    }
+    
+    async updateUser(userId, userData) {
+        // Update database
+        const updatedUser = await this.updateUserInDatabase(userId, userData);
+        
+        // Invalidate cache
+        const cacheKey = `user:${userId}`;
+        try {
+            await client.del(cacheKey);
+        } catch (error) {
+            console.error('Cache invalidation error:', error);
+        }
+        
+        return updatedUser;
+    }
+    
+    async fetchUserFromDatabase(userId) {
+        // Simulate database call
+        return await database.query('SELECT * FROM users WHERE id = ?', [userId]);
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="cache-strategy">
+        <h5>📝 Write-Through Cache</h5>
+        <p>Data written to cache and database simultaneously.</p>
+        <div class="code-block">
+<pre>class WriteThroughCache {
+    async set(key, value, ttl = 3600) {
+        try {
+            // Write to both cache and database
+            await Promise.all([
+                client.setex(key, ttl, JSON.stringify(value)),
+                this.writeToDatabase(key, value)
+            ]);
+            return true;
+        } catch (error) {
+            console.error('Write-through cache error:', error);
+            return false;
+        }
+    }
+    
+    async get(key) {
+        try {
+            const cachedValue = await client.get(key);
+            if (cachedValue) {
+                return JSON.parse(cachedValue);
+            }
+            
+            // Fallback to database
+            return await this.readFromDatabase(key);
+        } catch (error) {
+            console.error('Cache read error:', error);
+            return await this.readFromDatabase(key);
+        }
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="cache-strategy">
+        <h5>📋 Write-Behind (Write-Back) Cache</h5>
+        <p>Data written to cache immediately, database updated asynchronously.</p>
+        <div class="code-block">
+<pre>class WriteBehindCache {
+    constructor() {
+        this.writeQueue = [];
+        this.flushInterval = 5000; // 5 seconds
+        this.maxBatchSize = 100;
+        this.startBackgroundFlush();
+    }
+    
+    async set(key, value, ttl = 3600) {
+        // Write to cache immediately
+        await client.setex(key, ttl, JSON.stringify(value));
+        
+        // Queue for database write
+        this.writeQueue.push({
+            key,
+            value,
+            timestamp: Date.now(),
+            operation: 'SET'
+        });
+        
+        // Flush if queue is full
+        if (this.writeQueue.length >= this.maxBatchSize) {
+            await this.flushToDatabase();
+        }
+    }
+    
+    async delete(key) {
+        // Remove from cache immediately
+        await client.del(key);
+        
+        // Queue for database deletion
+        this.writeQueue.push({
+            key,
+            timestamp: Date.now(),
+            operation: 'DELETE'
+        });
+    }
+    
+    startBackgroundFlush() {
+        setInterval(() => {
+            this.flushToDatabase();
+        }, this.flushInterval);
+    }
+    
+    async flushToDatabase() {
+        if (this.writeQueue.length === 0) return;
+        
+        const batch = this.writeQueue.splice(0, this.maxBatchSize);
+        
+        for (const operation of batch) {
+            try {
+                if (operation.operation === 'SET') {
+                    await this.writeToDatabase(operation.key, operation.value);
+                } else if (operation.operation === 'DELETE') {
+                    await this.deleteFromDatabase(operation.key);
+                }
+            } catch (error) {
+                console.error('Database write error:', error);
+                // Could implement retry logic here
+            }
+        }
+        
+        console.log(`Flushed ${batch.length} operations to database`);
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h4>Redis Clustering and High Availability</h4>
+      <div class="code-block">
+<pre># Redis Cluster Setup
+# redis.conf for each node
+port 7000
+cluster-enabled yes
+cluster-config-file nodes-7000.conf
+cluster-node-timeout 5000
+appendonly yes
+
+# Start cluster nodes
+redis-server redis-7000.conf
+redis-server redis-7001.conf
+redis-server redis-7002.conf
+redis-server redis-7003.conf
+redis-server redis-7004.conf
+redis-server redis-7005.conf
+
+# Create cluster with 3 masters and 3 slaves
+redis-cli --cluster create 127.0.0.1:7000 127.0.0.1:7001 127.0.0.1:7002 \
+                           127.0.0.1:7003 127.0.0.1:7004 127.0.0.1:7005 \
+                           --cluster-replicas 1
+
+# Node.js Redis Cluster client
+const Redis = require('ioredis');
+
+const cluster = new Redis.Cluster([
+    { host: '127.0.0.1', port: 7000 },
+    { host: '127.0.0.1', port: 7001 },
+    { host: '127.0.0.1', port: 7002 }
+], {
+    enableOfflineQueue: false,
+    retryDelayOnFailover: 100,
+    maxRetriesPerRequest: 3
+});
+
+cluster.on('ready', () => {
+    console.log('Redis cluster is ready');
+});
+
+cluster.on('error', (error) => {
+    console.error('Redis cluster error:', error);
+});
+
+// Usage with automatic sharding
+await cluster.set('user:1000', JSON.stringify({name: 'John', age: 30}));
+const user = await cluster.get('user:1000');</pre>
+      </div>
+
+      <h3>🌐 Content Delivery Network (CDN)</h3>
+      <p>CDNs are geographically distributed servers that cache and deliver static content closer to users.</p>
+
+      <div class="cdn-benefits">
+        <h4>CDN Benefits</h4>
+        <ul>
+          <li><strong>Reduced Latency:</strong> Content served from nearest edge server</li>
+          <li><strong>Improved Availability:</strong> Multiple servers provide redundancy</li>
+          <li><strong>Reduced Bandwidth:</strong> Origin server handles less traffic</li>
+          <li><strong>DDoS Protection:</strong> Distributed infrastructure absorbs attacks</li>
+          <li><strong>SSL/TLS Termination:</strong> Offload encryption from origin</li>
+        </ul>
+      </div>
+
+      <h4>CDN Configuration Examples</h4>
+      <div class="code-block">
+<pre># CloudFront (AWS) Configuration
+{
+  "CallerReference": "my-distribution-2023",
+  "Comment": "CDN for static assets",
+  "DefaultCacheBehavior": {
+    "TargetOriginId": "my-origin",
+    "ViewerProtocolPolicy": "redirect-to-https",
+    "CachePolicyId": "managed-caching-optimized",
+    "Compress": true,
+    "AllowedMethods": {
+      "Quantity": 2,
+      "Items": ["GET", "HEAD"]
+    }
+  },
+  "Origins": {
+    "Quantity": 1,
+    "Items": [
+      {
+        "Id": "my-origin",
+        "DomainName": "example.com",
+        "CustomOriginConfig": {
+          "HTTPPort": 80,
+          "HTTPSPort": 443,
+          "OriginProtocolPolicy": "https-only"
+        }
+      }
+    ]
+  },
+  "PriceClass": "PriceClass_100",
+  "Enabled": true
+}
+
+# Nginx CDN Cache Configuration
+http {
+    proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=my_cache:10m 
+                     max_size=10g inactive=60m use_temp_path=off;
+    
+    upstream backend {
+        server backend1.example.com;
+        server backend2.example.com;
+    }
+    
+    server {
+        listen 80;
+        server_name cdn.example.com;
+        
+        location ~* \.(jpg|jpeg|png|gif|ico|css|js)$ {
+            proxy_cache my_cache;
+            proxy_cache_valid 200 1d;
+            proxy_cache_valid 404 1m;
+            proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+            proxy_cache_lock on;
+            
+            add_header X-Cache-Status $upstream_cache_status;
+            
+            proxy_pass http://backend;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+        
+        location / {
+            proxy_pass http://backend;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+    }
+}</pre>
+      </div>
+
+      <h4>CDN Cache Invalidation</h4>
+      <div class="code-block">
+<pre>// AWS CloudFront cache invalidation
+const AWS = require('aws-sdk');
+const cloudfront = new AWS.CloudFront();
+
+async function invalidateCache(distributionId, paths) {
+    const params = {
+        DistributionId: distributionId,
+        InvalidationBatch: {
+            CallerReference: `invalidation-${Date.now()}`,
+            Paths: {
+                Quantity: paths.length,
+                Items: paths
+            }
+        }
+    };
+    
+    try {
+        const result = await cloudfront.createInvalidation(params).promise();
+        console.log('Cache invalidation created:', result.Invalidation.Id);
+        return result.Invalidation.Id;
+    } catch (error) {
+        console.error('Cache invalidation failed:', error);
+        throw error;
+    }
+}
+
+// Usage
+await invalidateCache('E1234567890123', ['/images/*', '/css/styles.css']);
+
+// Programmatic cache busting with versioning
+function generateAssetUrl(assetPath, version) {
+    return `https://cdn.example.com${assetPath}?v=${version}`;
+}
+
+// Or use hash-based cache busting
+function generateHashedUrl(assetPath, contentHash) {
+    return `https://cdn.example.com${assetPath}?hash=${contentHash}`;
+}</pre>
+      </div>
+
+      <h3>🔧 Advanced Caching Strategies</h3>
+
+      <h4>Multi-Layer Caching</h4>
+      <div class="code-block">
+<pre>class MultiLayerCache {
+    constructor() {
+        this.l1Cache = new Map(); // In-memory cache
+        this.l2Cache = redis.createClient(); // Redis cache
+        this.l1MaxSize = 1000;
+        this.l1TTL = 300; // 5 minutes
+        this.l2TTL = 3600; // 1 hour
+    }
+    
+    async get(key) {
+        // Try L1 cache first (fastest)
+        if (this.l1Cache.has(key)) {
+            const item = this.l1Cache.get(key);
+            if (Date.now() < item.expiry) {
+                console.log('L1 cache hit');
+                return item.value;
+            } else {
+                this.l1Cache.delete(key);
+            }
+        }
+        
+        // Try L2 cache (Redis)
+        try {
+            const l2Value = await this.l2Cache.get(key);
+            if (l2Value) {
+                console.log('L2 cache hit');
+                const value = JSON.parse(l2Value);
+                
+                // Promote to L1 cache
+                this.setL1(key, value);
+                return value;
+            }
+        } catch (error) {
+            console.error('L2 cache error:', error);
+        }
+        
+        // Cache miss - fetch from source
+        console.log('Cache miss');
+        return null;
+    }
+    
+    async set(key, value) {
+        // Set in both caches
+        this.setL1(key, value);
+        
+        try {
+            await this.l2Cache.setex(key, this.l2TTL, JSON.stringify(value));
+        } catch (error) {
+            console.error('L2 cache write error:', error);
+        }
+    }
+    
+    setL1(key, value) {
+        // Implement LRU eviction if cache is full
+        if (this.l1Cache.size >= this.l1MaxSize) {
+            const firstKey = this.l1Cache.keys().next().value;
+            this.l1Cache.delete(firstKey);
+        }
+        
+        this.l1Cache.set(key, {
+            value,
+            expiry: Date.now() + (this.l1TTL * 1000)
+        });
+    }
+    
+    async invalidate(key) {
+        this.l1Cache.delete(key);
+        try {
+            await this.l2Cache.del(key);
+        } catch (error) {
+            console.error('Cache invalidation error:', error);
+        }
+    }
+}</pre>
+      </div>
+
+      <h4>Cache Warming and Preloading</h4>
+      <div class="code-block">
+<pre>class CacheWarmer {
+    constructor(cache, dataSource) {
+        this.cache = cache;
+        this.dataSource = dataSource;
+    }
+    
+    async warmPopularItems() {
+        console.log('Starting cache warming...');
+        
+        // Get list of popular items to preload
+        const popularItems = await this.dataSource.getPopularItems(100);
+        
+        const warmingPromises = popularItems.map(async (item) => {
+            try {
+                const cacheKey = `item:${item.id}`;
+                const cachedValue = await this.cache.get(cacheKey);
+                
+                if (!cachedValue) {
+                    const data = await this.dataSource.getItem(item.id);
+                    await this.cache.set(cacheKey, data, 7200); // 2 hours TTL
+                    console.log(`Warmed cache for item ${item.id}`);
+                }
+            } catch (error) {
+                console.error(`Failed to warm cache for item ${item.id}:`, error);
+            }
+        });
+        
+        await Promise.allSettled(warmingPromises);
+        console.log('Cache warming completed');
+    }
+    
+    async scheduleWarmup() {
+        // Warm cache every hour
+        setInterval(() => {
+            this.warmPopularItems();
+        }, 60 * 60 * 1000);
+        
+        // Initial warming
+        await this.warmPopularItems();
+    }
+    
+    async warmUserData(userId) {
+        // Preload user-specific data
+        const userDataKeys = [
+            `user:${userId}:profile`,
+            `user:${userId}:preferences`,
+            `user:${userId}:recent_activity`,
+            `user:${userId}:friends`
+        ];
+        
+        for (const key of userDataKeys) {
+            try {
+                const data = await this.dataSource.getUserData(userId, key);
+                await this.cache.set(key, data, 3600);
+            } catch (error) {
+                console.error(`Failed to warm ${key}:`, error);
+            }
+        }
+    }
+}</pre>
+      </div>
+
+      <h3>📊 Cache Performance Monitoring</h3>
+      <div class="code-block">
+<pre>class CacheMetrics {
+    constructor() {
+        this.metrics = {
+            hits: 0,
+            misses: 0,
+            sets: 0,
+            deletes: 0,
+            errors: 0
+        };
+        this.startTime = Date.now();
+    }
+    
+    recordHit() {
+        this.metrics.hits++;
+    }
+    
+    recordMiss() {
+        this.metrics.misses++;
+    }
+    
+    recordSet() {
+        this.metrics.sets++;
+    }
+    
+    recordDelete() {
+        this.metrics.deletes++;
+    }
+    
+    recordError() {
+        this.metrics.errors++;
+    }
+    
+    getStats() {
+        const totalRequests = this.metrics.hits + this.metrics.misses;
+        const hitRate = totalRequests > 0 ? (this.metrics.hits / totalRequests) * 100 : 0;
+        const uptime = Date.now() - this.startTime;
+        
+        return {
+            hitRate: hitRate.toFixed(2) + '%',
+            hits: this.metrics.hits,
+            misses: this.metrics.misses,
+            sets: this.metrics.sets,
+            deletes: this.metrics.deletes,
+            errors: this.metrics.errors,
+            totalRequests,
+            uptimeMs: uptime
+        };
+    }
+    
+    reset() {
+        this.metrics = { hits: 0, misses: 0, sets: 0, deletes: 0, errors: 0 };
+        this.startTime = Date.now();
+    }
+}
+
+// Redis monitoring
+class RedisMonitor {
+    constructor(redisClient) {
+        this.client = redisClient;
+    }
+    
+    async getRedisInfo() {
+        try {
+            const info = await this.client.info();
+            const lines = info.split('\r\n');
+            const stats = {};
+            
+            lines.forEach(line => {
+                if (line.includes(':')) {
+                    const [key, value] = line.split(':');
+                    stats[key] = value;
+                }
+            });
+            
+            return {
+                memory: {
+                    used: stats.used_memory_human,
+                    peak: stats.used_memory_peak_human,
+                    fragmentation: stats.mem_fragmentation_ratio
+                },
+                clients: {
+                    connected: stats.connected_clients,
+                    blocked: stats.blocked_clients
+                },
+                stats: {
+                    total_commands: stats.total_commands_processed,
+                    instantaneous_ops: stats.instantaneous_ops_per_sec,
+                    keyspace_hits: stats.keyspace_hits,
+                    keyspace_misses: stats.keyspace_misses
+                }
+            };
+        } catch (error) {
+            console.error('Failed to get Redis info:', error);
+            return null;
+        }
+    }
+    
+    async getHitRate() {
+        const info = await this.getRedisInfo();
+        if (info && info.stats.keyspace_hits && info.stats.keyspace_misses) {
+            const hits = parseInt(info.stats.keyspace_hits);
+            const misses = parseInt(info.stats.keyspace_misses);
+            const total = hits + misses;
+            return total > 0 ? (hits / total) * 100 : 0;
+        }
+        return 0;
+    }
+}</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 Caching Best Practices:</strong>
+        <ul>
+          <li><strong>Choose appropriate TTL:</strong> Balance freshness vs performance</li>
+          <li><strong>Cache invalidation:</strong> Implement proper cache clearing strategies</li>
+          <li><strong>Monitor hit rates:</strong> Aim for >80% cache hit rate</li>
+          <li><strong>Handle cache failures:</strong> Graceful degradation when cache is down</li>
+          <li><strong>Size management:</strong> Implement LRU or other eviction policies</li>
+          <li><strong>Security:</strong> Don't cache sensitive data in shared caches</li>
+        </ul>
+      </div>
+
+      <h3>🚨 Common Caching Pitfalls</h3>
+      <div class="cache-strategy">
+        <h4>Cache Stampede</h4>
+        <p>Multiple requests for the same expired key hit the database simultaneously.</p>
+        <div class="code-block">
+<pre>// Solution: Cache locking
+class CacheWithLock {
+    constructor() {
+        this.locks = new Map();
+    }
+    
+    async get(key) {
+        const cached = await redis.get(key);
+        if (cached) return JSON.parse(cached);
+        
+        // Check if someone else is already fetching this key
+        if (this.locks.has(key)) {
+            // Wait for the other request to complete
+            await this.locks.get(key);
+            // Try cache again
+            const nowCached = await redis.get(key);
+            if (nowCached) return JSON.parse(nowCached);
+        }
+        
+        // Create a lock for this key
+        const lockPromise = this.fetchAndCache(key);
+        this.locks.set(key, lockPromise);
+        
+        try {
+            const result = await lockPromise;
+            return result;
+        } finally {
+            this.locks.delete(key);
+        }
+    }
+    
+    async fetchAndCache(key) {
+        const data = await database.fetch(key);
+        await redis.setex(key, 3600, JSON.stringify(data));
+        return data;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Layer your caches:</strong> Use multiple cache levels (browser, CDN, application, database)</li>
+        <li><strong>Set appropriate TTLs:</strong> Balance data freshness with performance gains</li>
+        <li><strong>Monitor performance:</strong> Track hit rates, latency, and cache size</li>
+        <li><strong>Plan for failures:</strong> Implement graceful degradation when caches fail</li>
+        <li><strong>Use CDNs for static content:</strong> Images, CSS, JavaScript files</li>
+        <li><strong>Implement cache warming:</strong> Preload frequently accessed data</li>
+        <li><strong>Design for cache invalidation:</strong> Clear stale data efficiently</li>
+        <li><strong>Security considerations:</strong> Don't cache sensitive information</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Design a caching strategy for an e-commerce platform with product catalog, user sessions, shopping carts, and real-time inventory. Implement Redis for application caching and CloudFront CDN for static assets. Include cache warming for popular products and proper invalidation when inventory changes.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://redis.io/documentation" target="_blank">Redis Documentation</a></li>
+        <li><a href="https://aws.amazon.com/cloudfront/" target="_blank">AWS CloudFront</a></li>
+        <li><a href="https://www.cloudflare.com/learning/" target="_blank">Cloudflare Learning Center</a></li>
+        <li><a href="https://docs.nginx.com/nginx/admin-guide/content-cache/" target="_blank">Nginx Caching Guide</a></li>
+        <li><a href="https://redis.io/topics/cluster-tutorial" target="_blank">Redis Cluster Tutorial</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="microservices_monoliths_clientserver.html" class="btn btn-primary">Next: Microservices & Monoliths Clientserver →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Two Pointer Technique - DSA Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .pointer-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    .comparison-table { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .pros, .cons { padding: 15px; border-radius: 8px; }
+    .pros { background: #d4edda; border-left: 4px solid #28a745; }
+    .cons { background: #f8d7da; border-left: 4px solid #dc3545; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔹 Two Pointer Technique</h1>
+      <p>Master efficient array processing with two pointers</p>
+      <div style="margin-top: 15px;">
+        <a href="index.html" class="nav-link">← Back to Roadmap</a>
+        <a href="sliding_window.html" class="nav-link">Next: Sliding Window →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 Two Pointer Overview</h2>
+      <p>The Two Pointer Technique is a powerful algorithmic approach that uses two indices (pointers) to traverse an array or sequence. It's particularly effective for solving problems involving pairs, triplets, or subarrays with specific properties.</p>
+
+      <div class="algorithm-explanation">
+        <h4>📊 When to Use Two Pointers</h4>
+        <ul>
+          <li><strong>Sorted Arrays:</strong> Finding pairs/triplets that sum to a target</li>
+          <li><strong>Palindrome Problems:</strong> Checking if strings/arrays are palindromes</li>
+          <li><strong>Remove Duplicates:</strong> Eliminating duplicates from sorted arrays</li>
+          <li><strong>Container Problems:</strong> Finding maximum area or water trapping</li>
+          <li><strong>Merge Operations:</strong> Combining two sorted arrays</li>
+          <li><strong>Partition Problems:</strong> Separating elements based on conditions</li>
+      </ul>
+      </div>
+
+      <h3>🏗️ Two Pointer Patterns</h3>
+      <p>Different patterns of two pointer technique for various problem types.</p>
+
+      <div class="pointer-pattern">
+        <h4>Pattern 1: Opposite Direction (Converging Pointers)</h4>
+        <div class="code-block">
+<pre>// Two Sum in Sorted Array
+// Problem: Find two numbers that add up to target in sorted array
+vector<int> twoSum(vector<int>& numbers, int target) {
+    int left = 0;
+    int right = numbers.size() - 1;
+    
+    while (left < right) {
+        int sum = numbers[left] + numbers[right];
+        
+        if (sum == target) {
+            return {left + 1, right + 1}; // 1-indexed
+        } else if (sum < target) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    
+    return {}; // No solution found
+}
+
+// Container With Most Water
+// Problem: Find two lines that together with x-axis forms a container that holds the most water
+int maxArea(vector<int>& height) {
+    int left = 0;
+    int right = height.size() - 1;
+    int maxWater = 0;
+    
+    while (left < right) {
+        int width = right - left;
+        int minHeight = min(height[left], height[right]);
+        int currentArea = width * minHeight;
+        maxWater = max(maxWater, currentArea);
+        
+        // Move the pointer with smaller height
+        if (height[left] < height[right]) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    
+    return maxWater;
+}
+
+// Valid Palindrome
+// Problem: Check if a string is a palindrome, ignoring non-alphanumeric characters
+bool isPalindrome(string s) {
+    int left = 0;
+    int right = s.length() - 1;
+    
+    while (left < right) {
+        // Skip non-alphanumeric characters
+        while (left < right && !isalnum(s[left])) {
+            left++;
+        }
+        while (left < right && !isalnum(s[right])) {
+            right--;
+        }
+        
+        // Compare characters (case-insensitive)
+        if (tolower(s[left]) != tolower(s[right])) {
+            return false;
+        }
+        
+        left++;
+        right--;
+    }
+    
+    return true;
+}
+
+// Java implementation
+public class TwoPointerPattern1 {
+    public int[] twoSum(int[] numbers, int target) {
+        int left = 0;
+        int right = numbers.length - 1;
+        
+        while (left < right) {
+            int sum = numbers[left] + numbers[right];
+            
+            if (sum == target) {
+                return new int[]{left + 1, right + 1};
+            } else if (sum < target) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+        
+        return new int[0];
+    }
+    
+    public int maxArea(int[] height) {
+        int left = 0;
+        int right = height.length - 1;
+        int maxWater = 0;
+        
+        while (left < right) {
+            int width = right - left;
+            int minHeight = Math.min(height[left], height[right]);
+            int currentArea = width * minHeight;
+            maxWater = Math.max(maxWater, currentArea);
+            
+            if (height[left] < height[right]) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+        
+        return maxWater;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="pointer-pattern">
+        <h4>Pattern 2: Same Direction (Fast and Slow Pointers)</h4>
+        <div class="code-block">
+<pre>// Remove Duplicates from Sorted Array
+// Problem: Remove duplicates in-place, return new length
+int removeDuplicates(vector<int>& nums) {
+    if (nums.empty()) return 0;
+    
+    int slow = 0;
+    
+    for (int fast = 1; fast < nums.size(); fast++) {
+        if (nums[fast] != nums[slow]) {
+            slow++;
+            nums[slow] = nums[fast];
+        }
+    }
+    
+    return slow + 1;
+}
+
+// Remove Element
+// Problem: Remove all instances of val in-place
+int removeElement(vector<int>& nums, int val) {
+    int slow = 0;
+    
+    for (int fast = 0; fast < nums.size(); fast++) {
+        if (nums[fast] != val) {
+            nums[slow] = nums[fast];
+            slow++;
+        }
+    }
+    
+    return slow;
+}
+
+// Move Zeroes
+// Problem: Move all zeros to the end while maintaining relative order
+void moveZeroes(vector<int>& nums) {
+    int slow = 0;
+    
+    // Move all non-zero elements to the front
+    for (int fast = 0; fast < nums.size(); fast++) {
+        if (nums[fast] != 0) {
+            nums[slow] = nums[fast];
+            slow++;
+        }
+    }
+    
+    // Fill remaining positions with zeros
+    while (slow < nums.size()) {
+        nums[slow] = 0;
+        slow++;
+    }
+}
+
+// Python implementation
+def remove_duplicates(nums):
+    if not nums:
+        return 0
+    
+    slow = 0
+    for fast in range(1, len(nums)):
+        if nums[fast] != nums[slow]:
+            slow += 1
+            nums[slow] = nums[fast]
+    
+    return slow + 1
+
+def remove_element(nums, val):
+    slow = 0
+    for fast in range(len(nums)):
+        if nums[fast] != val:
+            nums[slow] = nums[fast]
+            slow += 1
+    return slow
+
+def move_zeroes(nums):
+    slow = 0
+    for fast in range(len(nums)):
+        if nums[fast] != 0:
+            nums[slow] = nums[fast]
+            slow += 1
+    
+    while slow < len(nums):
+        nums[slow] = 0
+        slow += 1</pre>
+        </div>
+      </div>
+
+      <div class="pointer-pattern">
+        <h4>Pattern 3: Three Pointers</h4>
+        <div class="code-block">
+<pre>// Three Sum
+// Problem: Find all unique triplets that sum to zero
+vector<vector<int>> threeSum(vector<int>& nums) {
+    vector<vector<int>> result;
+    sort(nums.begin(), nums.end());
+    
+    for (int i = 0; i < nums.size() - 2; i++) {
+        // Skip duplicates for first element
+        if (i > 0 && nums[i] == nums[i - 1]) continue;
+        
+        int left = i + 1;
+        int right = nums.size() - 1;
+        int target = -nums[i];
+        
+        while (left < right) {
+            int sum = nums[left] + nums[right];
+            
+            if (sum == target) {
+                result.push_back({nums[i], nums[left], nums[right]});
+                
+                // Skip duplicates
+                while (left < right && nums[left] == nums[left + 1]) left++;
+                while (left < right && nums[right] == nums[right - 1]) right--;
+                
+                left++;
+                right--;
+            } else if (sum < target) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+    }
+    
+    return result;
+}
+
+// Sort Colors (Dutch National Flag)
+// Problem: Sort array containing only 0s, 1s, and 2s
+void sortColors(vector<int>& nums) {
+    int low = 0;    // Boundary for 0s
+    int mid = 0;    // Current element
+    int high = nums.size() - 1; // Boundary for 2s
+    
+    while (mid <= high) {
+        if (nums[mid] == 0) {
+            swap(nums[low], nums[mid]);
+            low++;
+            mid++;
+        } else if (nums[mid] == 1) {
+            mid++;
+        } else { // nums[mid] == 2
+            swap(nums[mid], nums[high]);
+            high--;
+            // Don't increment mid because we need to check swapped element
+        }
+    }
+}
+
+// Java implementation
+public class ThreePointerPattern {
+    public List<List<Integer>> threeSum(int[] nums) {
+        List<List<Integer>> result = new ArrayList<>();
+        Arrays.sort(nums);
+        
+        for (int i = 0; i < nums.length - 2; i++) {
+            if (i > 0 && nums[i] == nums[i - 1]) continue;
+            
+            int left = i + 1;
+            int right = nums.length - 1;
+            int target = -nums[i];
+            
+            while (left < right) {
+                int sum = nums[left] + nums[right];
+                
+                if (sum == target) {
+                    result.add(Arrays.asList(nums[i], nums[left], nums[right]));
+                    
+                    while (left < right && nums[left] == nums[left + 1]) left++;
+                    while (left < right && nums[right] == nums[right - 1]) right--;
+                    
+                    left++;
+                    right--;
+                } else if (sum < target) {
+                    left++;
+                } else {
+                    right--;
+                }
+            }
+        }
+        
+        return result;
+    }
+    
+    public void sortColors(int[] nums) {
+        int low = 0;
+        int mid = 0;
+        int high = nums.length - 1;
+        
+        while (mid <= high) {
+            if (nums[mid] == 0) {
+                swap(nums, low, mid);
+                low++;
+                mid++;
+            } else if (nums[mid] == 1) {
+                mid++;
+            } else {
+                swap(nums, mid, high);
+                high--;
+            }
+        }
+    }
+    
+    private void swap(int[] nums, int i, int j) {
+        int temp = nums[i];
+        nums[i] = nums[j];
+        nums[j] = temp;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🔍 Advanced Two Pointer Problems</h3>
+
+      <div class="pointer-pattern">
+        <h4>Partition Problems</h4>
+        <div class="code-block">
+<pre>// Partition Array
+// Problem: Partition array such that all elements < pivot are on the left
+int partition(vector<int>& nums, int pivot) {
+    int left = 0;
+    int right = nums.size() - 1;
+    
+    while (left <= right) {
+        while (left <= right && nums[left] < pivot) {
+            left++;
+        }
+        while (left <= right && nums[right] >= pivot) {
+            right--;
+        }
+        
+        if (left <= right) {
+            swap(nums[left], nums[right]);
+            left++;
+            right--;
+        }
+    }
+    
+    return left; // Index where pivot should be placed
+}
+
+// Quick Select (Find Kth Largest Element)
+int quickSelect(vector<int>& nums, int k) {
+    int left = 0;
+    int right = nums.size() - 1;
+    
+    while (left <= right) {
+        int pivotIndex = partition(nums, left, right);
+        
+        if (pivotIndex == k - 1) {
+            return nums[pivotIndex];
+        } else if (pivotIndex < k - 1) {
+            left = pivotIndex + 1;
+        } else {
+            right = pivotIndex - 1;
+        }
+    }
+    
+    return -1;
+}
+
+int partition(vector<int>& nums, int left, int right) {
+    int pivot = nums[right];
+    int i = left;
+    
+    for (int j = left; j < right; j++) {
+        if (nums[j] >= pivot) {
+            swap(nums[i], nums[j]);
+            i++;
+        }
+    }
+    
+    swap(nums[i], nums[right]);
+    return i;
+}
+
+// Merge Two Sorted Arrays
+void merge(vector<int>& nums1, int m, vector<int>& nums2, int n) {
+    int i = m - 1;  // Last element of nums1
+    int j = n - 1;  // Last element of nums2
+    int k = m + n - 1; // Last position of merged array
+    
+    // Merge from the end
+    while (i >= 0 && j >= 0) {
+        if (nums1[i] > nums2[j]) {
+            nums1[k] = nums1[i];
+            i--;
+    } else {
+            nums1[k] = nums2[j];
+        j--;
+    }
+        k--;
+    }
+    
+    // Copy remaining elements from nums2
+    while (j >= 0) {
+        nums1[k] = nums2[j];
+        j--;
+        k--;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="pointer-pattern">
+        <h4>String Problems</h4>
+        <div class="code-block">
+<pre>// Reverse String
+void reverseString(vector<char>& s) {
+    int left = 0;
+    int right = s.size() - 1;
+    
+    while (left < right) {
+        swap(s[left], s[right]);
+        left++;
+        right--;
+    }
+}
+
+// Reverse Words in String
+string reverseWords(string s) {
+    // Remove extra spaces
+    int slow = 0;
+    for (int fast = 0; fast < s.length(); fast++) {
+        if (s[fast] != ' ' || (slow > 0 && s[slow - 1] != ' ')) {
+            s[slow] = s[fast];
+            slow++;
+        }
+    }
+    
+    // Remove trailing space
+    if (slow > 0 && s[slow - 1] == ' ') {
+        slow--;
+    }
+    s.resize(slow);
+    
+    // Reverse entire string
+    reverse(s.begin(), s.end());
+    
+    // Reverse each word
+    int start = 0;
+    for (int end = 0; end <= s.length(); end++) {
+        if (end == s.length() || s[end] == ' ') {
+            reverse(s.begin() + start, s.begin() + end);
+            start = end + 1;
+        }
+    }
+    
+    return s;
+}
+
+// Longest Substring Without Repeating Characters
+int lengthOfLongestSubstring(string s) {
+    unordered_set<char> charSet;
+    int left = 0;
+    int maxLength = 0;
+    
+    for (int right = 0; right < s.length(); right++) {
+        while (charSet.count(s[right])) {
+            charSet.erase(s[left]);
+            left++;
+        }
+        
+        charSet.insert(s[right]);
+        maxLength = max(maxLength, right - left + 1);
+    }
+    
+    return maxLength;
+}
+
+// Python implementation
+def reverse_string(s):
+    left, right = 0, len(s) - 1
+    while left < right:
+        s[left], s[right] = s[right], s[left]
+        left += 1
+        right -= 1
+
+def reverse_words(s):
+    # Remove extra spaces
+    words = s.split()
+    return ' '.join(reversed(words))
+
+def length_of_longest_substring(s):
+    char_set = set()
+    left = 0
+    max_length = 0
+    
+    for right in range(len(s)):
+        while s[right] in char_set:
+            char_set.remove(s[left])
+            left += 1
+        
+        char_set.add(s[right])
+        max_length = max(max_length, right - left + 1)
+    
+    return max_length</pre>
+        </div>
+      </div>
+
+      <h3>📊 Time and Space Complexity</h3>
+
+      <div class="comparison-table">
+        <h4>Two Pointer Technique Complexity</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f8f9fa;">
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Problem Type</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Time Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Space Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Two Sum (Sorted)</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Requires sorted array</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Three Sum</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n²)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Excluding output space</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Remove Duplicates</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">In-place modification</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Palindrome Check</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Case-insensitive</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Container With Most Water</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Greedy approach</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Sort Colors</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Dutch National Flag</td>
+            </tr>
+          </tbody>
+        </table>
+    </div>
+
+      <h3>⚡ Optimization Techniques</h3>
+
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>✅ Two Pointer Advantages</h4>
+          <ul>
+            <li><strong>Efficient:</strong> Often reduces O(n²) to O(n)</li>
+            <li><strong>Space Optimal:</strong> Usually O(1) extra space</li>
+            <li><strong>Intuitive:</strong> Easy to understand and implement</li>
+            <li><strong>Versatile:</strong> Works for many problem types</li>
+            <li><strong>Cache Friendly:</strong> Sequential memory access</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>❌ Limitations</h4>
+          <ul>
+            <li><strong>Sorted Requirement:</strong> Many problems need sorted input</li>
+            <li><strong>Single Pass:</strong> May not work for complex conditions</li>
+            <li><strong>Order Dependency:</strong> Some problems need specific ordering</li>
+            <li><strong>Edge Cases:</strong> Requires careful boundary handling</li>
+            <li><strong>Not Universal:</strong> Doesn't apply to all problems</li>
+          </ul>
+    </div>
+  </div>
+
+      <div class="pointer-pattern">
+        <h4>Common Pitfalls and Solutions</h4>
+        <div class="code-block">
+<pre>// Common Mistake: Off-by-one errors
+// WRONG: Using <= instead of <
+int wrongTwoSum(vector<int>& nums, int target) {
+    int left = 0;
+    int right = nums.size() - 1;
+    
+    while (left <= right) { // This can cause issues
+        int sum = nums[left] + nums[right];
+        if (sum == target) {
+            return left + right;
+        } else if (sum < target) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    return -1;
+}
+
+// CORRECT: Use < for converging pointers
+int correctTwoSum(vector<int>& nums, int target) {
+    int left = 0;
+    int right = nums.size() - 1;
+    
+    while (left < right) { // Correct condition
+        int sum = nums[left] + nums[right];
+        if (sum == target) {
+            return left + right;
+        } else if (sum < target) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    return -1;
+}
+
+// Common Mistake: Not handling duplicates
+// WRONG: Not skipping duplicates
+vector<vector<int>> wrongThreeSum(vector<int>& nums) {
+    vector<vector<int>> result;
+    sort(nums.begin(), nums.end());
+    
+    for (int i = 0; i < nums.size() - 2; i++) {
+        int left = i + 1;
+        int right = nums.size() - 1;
+        
+        while (left < right) {
+            int sum = nums[i] + nums[left] + nums[right];
+            if (sum == 0) {
+                result.push_back({nums[i], nums[left], nums[right]});
+                left++;
+                right--;
+            } else if (sum < 0) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+    }
+    return result; // Will have duplicates
+}
+
+// CORRECT: Skip duplicates properly
+vector<vector<int>> correctThreeSum(vector<int>& nums) {
+    vector<vector<int>> result;
+    sort(nums.begin(), nums.end());
+    
+    for (int i = 0; i < nums.size() - 2; i++) {
+        // Skip duplicates for first element
+        if (i > 0 && nums[i] == nums[i - 1]) continue;
+        
+        int left = i + 1;
+        int right = nums.size() - 1;
+        
+        while (left < right) {
+            int sum = nums[i] + nums[left] + nums[right];
+            if (sum == 0) {
+                result.push_back({nums[i], nums[left], nums[right]});
+                
+                // Skip duplicates for left and right
+                while (left < right && nums[left] == nums[left + 1]) left++;
+                while (left < right && nums[right] == nums[right - 1]) right--;
+                
+                left++;
+                right--;
+            } else if (sum < 0) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+    }
+    return result;
+}</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Identify Pattern:</strong> Recognize when two pointers can be applied</li>
+        <li><strong>Sort When Needed:</strong> Many problems require sorted input</li>
+        <li><strong>Handle Duplicates:</strong> Always skip duplicates to avoid duplicate results</li>
+        <li><strong>Boundary Conditions:</strong> Be careful with loop conditions and array bounds</li>
+        <li><strong>Pointer Movement:</strong> Understand when and how to move each pointer</li>
+        <li><strong>Edge Cases:</strong> Handle empty arrays, single elements, and special cases</li>
+        <li><strong>Optimize Movement:</strong> Move pointers efficiently to avoid unnecessary iterations</li>
+        <li><strong>Test Thoroughly:</strong> Verify with different input sizes and edge cases</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Implement all the two pointer patterns discussed. Start with simple problems like two sum and palindrome checking, then move to more complex ones like three sum and partition problems. Focus on handling edge cases and optimizing pointer movements.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://leetcode.com/tag/two-pointers/" target="_blank">LeetCode Two Pointers Problems</a></li>
+        <li><a href="https://www.geeksforgeeks.org/two-pointers-technique/" target="_blank">GeeksforGeeks Two Pointers</a></li>
+        <li><a href="https://www.educative.io/courses/grokking-the-coding-interview" target="_blank">Grokking Coding Interview</a></li>
+        <li><a href="https://www.hackerrank.com/domains/algorithms" target="_blank">HackerRank Algorithms</a></li>
+        <li><a href="https://www.coursera.org/learn/algorithms-part1" target="_blank">Algorithms Course</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="sliding_window.html" class="btn btn-primary">Next: Learn Sliding Window →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

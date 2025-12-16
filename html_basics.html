@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HTML Basics - Full Stack Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📄 HTML Basics</h1>
+      <p>Master the fundamentals of HTML - the backbone of web development</p>
+      <div style="margin-top: 15px;">
+        <a href="index.html" class="nav-link">← Back to Roadmap</a>
+        <a href="css_fundamentals.html" class="nav-link">Next: CSS Fundamentals →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is HTML?</h2>
+      <p><strong>HTML (HyperText Markup Language)</strong> is the standard markup language for creating web pages. It describes the structure and content of a webpage using elements and tags.</p>
+
+      <h3>🏗️ HTML Document Structure</h3>
+      <div class="code-block">
+<pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;My First Webpage&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Welcome to My Website&lt;/h1&gt;
+    &lt;p&gt;This is a paragraph.&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+      </div>
+
+      <h3>🔤 Essential HTML Elements</h3>
+      
+      <h4>Text Elements</h4>
+      <div class="code-block">
+<pre>&lt;h1&gt; to &lt;h6&gt; - Headings (largest to smallest)
+&lt;p&gt; - Paragraphs
+&lt;span&gt; - Inline text container
+&lt;div&gt; - Block-level container
+&lt;strong&gt; - Important text (bold)
+&lt;em&gt; - Emphasized text (italic)
+&lt;br&gt; - Line break
+&lt;hr&gt; - Horizontal rule</pre>
+      </div>
+
+      <h4>Lists</h4>
+      <div class="code-block">
+<pre>&lt;ul&gt; - Unordered list (bullets)
+  &lt;li&gt;List item 1&lt;/li&gt;
+  &lt;li&gt;List item 2&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;ol&gt; - Ordered list (numbers)
+  &lt;li&gt;First item&lt;/li&gt;
+  &lt;li&gt;Second item&lt;/li&gt;
+&lt;/ol&gt;</pre>
+      </div>
+
+      <h4>Links and Images</h4>
+      <div class="code-block">
+<pre>&lt;a href="https://example.com"&gt;Visit Example&lt;/a&gt;
+&lt;a href="mailto:email@example.com"&gt;Send Email&lt;/a&gt;
+&lt;img src="image.jpg" alt="Description" width="300" height="200"&gt;</pre>
+      </div>
+
+      <h3>📝 Semantic HTML</h3>
+      <p>Semantic HTML uses elements that clearly describe their meaning in a human- and machine-readable way:</p>
+      
+      <div class="code-block">
+<pre>&lt;header&gt; - Header section
+&lt;nav&gt; - Navigation links
+&lt;main&gt; - Main content
+&lt;article&gt; - Independent content
+&lt;section&gt; - Themed grouping of content
+&lt;aside&gt; - Sidebar content
+&lt;footer&gt; - Footer section</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 Pro Tip:</strong> Always use semantic HTML! It improves accessibility, SEO, and code maintainability.
+      </div>
+
+      <h3>📋 HTML Forms</h3>
+      <p>Forms allow users to input data and interact with your website:</p>
+      
+      <div class="code-block">
+<pre>&lt;form action="/submit" method="POST"&gt;
+  &lt;label for="name"&gt;Name:&lt;/label&gt;
+  &lt;input type="text" id="name" name="name" required&gt;
+  
+  &lt;label for="email"&gt;Email:&lt;/label&gt;
+  &lt;input type="email" id="email" name="email" required&gt;
+  
+  &lt;label for="message"&gt;Message:&lt;/label&gt;
+  &lt;textarea id="message" name="message" rows="4"&gt;&lt;/textarea&gt;
+  
+  &lt;button type="submit"&gt;Send Message&lt;/button&gt;
+&lt;/form&gt;</pre>
+      </div>
+
+      <h4>Common Input Types</h4>
+      <div class="code-block">
+<pre>text, email, password, number, tel, url
+date, time, datetime-local
+checkbox, radio, file
+hidden, submit, reset, button</pre>
+      </div>
+
+      <h3>🎬 Audio & Video Elements</h3>
+      
+      <h4>Audio</h4>
+      <div class="code-block">
+<pre>&lt;audio controls&gt;
+  &lt;source src="audio.mp3" type="audio/mpeg"&gt;
+  &lt;source src="audio.ogg" type="audio/ogg"&gt;
+  Your browser does not support the audio element.
+&lt;/audio&gt;</pre>
+      </div>
+
+      <h4>Video</h4>
+      <div class="code-block">
+<pre>&lt;video width="320" height="240" controls&gt;
+  &lt;source src="movie.mp4" type="video/mp4"&gt;
+  &lt;source src="movie.ogg" type="video/ogg"&gt;
+  Your browser does not support the video tag.
+&lt;/video&gt;</pre>
+      </div>
+
+      <h3>🚀 HTML5 Features</h3>
+      
+      <h4>Canvas</h4>
+      <div class="code-block">
+<pre>&lt;canvas id="myCanvas" width="200" height="100"&gt;
+Your browser does not support the canvas element.
+&lt;/canvas&gt;</pre>
+      </div>
+
+      <h4>Local Storage</h4>
+      <div class="code-block">
+<pre>// Store data
+localStorage.setItem('username', 'john_doe');
+
+// Retrieve data
+const username = localStorage.getItem('username');</pre>
+      </div>
+
+      <h4>Geolocation</h4>
+      <div class="code-block">
+<pre>if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(showPosition);
+}
+
+function showPosition(position) {
+  console.log("Lat: " + position.coords.latitude);
+  console.log("Lon: " + position.coords.longitude);
+}</pre>
+      </div>
+
+      <h3>📱 Meta Tags for Mobile</h3>
+      <div class="code-block">
+<pre>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+&lt;meta name="description" content="Page description for SEO"&gt;
+&lt;meta name="keywords" content="html, web development, tutorial"&gt;</pre>
+      </div>
+
+      <h3>✅ Best Practices</h3>
+      <ul>
+        <li>Always include the <span class="highlight">&lt;!DOCTYPE html&gt;</span> declaration</li>
+        <li>Use semantic HTML elements for better accessibility</li>
+        <li>Include alt attributes for all images</li>
+        <li>Validate your HTML using W3C Markup Validator</li>
+        <li>Keep your HTML clean and well-indented</li>
+        <li>Use lowercase for all HTML tags and attributes</li>
+        <li>Close all HTML tags properly</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Create a personal portfolio page using semantic HTML, including a header with navigation, main content with your bio, a portfolio section, and a contact form.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML" target="_blank">MDN HTML Documentation</a></li>
+        <li><a href="https://validator.w3.org/" target="_blank">W3C Markup Validator</a></li>
+        <li><a href="https://html5test.com/" target="_blank">HTML5 Feature Support Test</a></li>
+        <li><a href="https://caniuse.com/" target="_blank">Can I Use - Browser Support Tables</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="css_fundamentals.html" class="btn btn-primary">Next: Learn CSS Fundamentals →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Search Results</title>
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔎 Search Results</h1>
+      <p id="searchQuery"></p>
+      <div class="header-search" style="position:relative;">
+        <span class="search-icon">🔎</span>
+        <input type="search" id="siteSearch" placeholder="Search topics, subtopics..." oninput="handleSearchInput(event)" onkeydown="if(event.key==='Enter'){submitSearch()}" />
+        <div id="searchSuggestions" class="search-suggestions" style="display:none;"></div>
+        <button class="btn btn-primary" onclick="submitSearch()">Search</button>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr; gap:16px;">
+      <div class="dashboard-card">
+        <h3>Topics</h3>
+        <div id="resultsTopics"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="search.js"></script>
+  <script>
+    renderSearchResults();
+  </script>
+</body>
+</html>
+
+

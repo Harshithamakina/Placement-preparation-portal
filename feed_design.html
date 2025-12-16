@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Feed Design - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .feed-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    .comparison-table { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .pros, .cons { padding: 15px; border-radius: 8px; }
+    .pros { background: #d4edda; border-left: 4px solid #28a745; }
+    .cons { background: #f8d7da; border-left: 4px solid #dc3545; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📰 Feed Design</h1>
+      <p>Design scalable news feeds like Twitter, Facebook, Instagram</p>
+      <div style="margin-top: 15px;">
+        <a href="url_shorteners.html" class="nav-link">← Previous: URL Shorteners</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="chat_systems.html" class="nav-link">Next: Chat Systems →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 Feed Design Overview</h2>
+      <p>Feed design involves creating systems that aggregate, rank, and deliver content to users in real-time. It's the backbone of social media platforms, news aggregators, and content discovery systems.</p>
+
+      <div class="algorithm-explanation">
+        <h4>📊 Feed System Requirements</h4>
+        <ul>
+          <li><strong>Functional:</strong> Generate personalized feeds, real-time updates</li>
+          <li><strong>Non-functional:</strong> Low latency, high availability, scalability</li>
+          <li><strong>Capacity:</strong> 1B users, 100M posts/day, 10:1 read/write ratio</li>
+          <li><strong>Latency:</strong> Feed generation under 200ms</li>
+        </ul>
+      </div>
+
+      <h3>🏗️ Feed Architecture Patterns</h3>
+      <p>Different approaches to building feed systems based on scale and requirements.</p>
+
+      <div class="feed-pattern">
+        <h4>Pull Model (Fan-out on Read)</h4>
+        <div class="code-block">
+<pre>// Pull Model Feed Service
+class PullModelFeedService {
+    constructor(userService, postService, followService) {
+        this.userService = userService;
+        this.postService = postService;
+        this.followService = followService;
+        this.cache = new RedisCache();
+    }
+    
+    async getFeed(userId, page = 1, limit = 20) {
+        const cacheKey = `feed:${userId}:${page}`;
+        
+        // Try cache first
+        let feed = await this.cache.get(cacheKey);
+        if (feed) {
+            return feed;
+        }
+        
+        // Get user's followings
+        const followings = await this.followService.getFollowings(userId);
+        
+        if (followings.length === 0) {
+            return { posts: [], hasMore: false };
+        }
+        
+        // Get posts from followings
+        const posts = await this.postService.getPostsByUsers(
+            followings.map(f => f.userId),
+            page,
+            limit
+        );
+        
+        // Rank posts
+        const rankedPosts = await this.rankPosts(posts, userId);
+        
+        feed = {
+            posts: rankedPosts,
+            hasMore: posts.length === limit,
+            page: page
+        };
+        
+        // Cache for 5 minutes
+        await this.cache.set(cacheKey, feed, 300);
+        
+        return feed;
+    }
+    
+    async rankPosts(posts, userId) {
+        // Get user preferences and behavior
+        const userProfile = await this.userService.getUserProfile(userId);
+        
+        // Score each post
+        const scoredPosts = await Promise.all(
+            posts.map(async (post) => {
+                const score = await this.calculatePostScore(post, userProfile);
+                return { ...post, score };
+            })
+        );
+        
+        // Sort by score (descending)
+        return scoredPosts.sort((a, b) => b.score - a.score);
+    }
+    
+    async calculatePostScore(post, userProfile) {
+        let score = 0;
+        
+        // Recency score (newer posts get higher scores)
+        const hoursAgo = (Date.now() - post.createdAt) / (1000 * 60 * 60);
+        score += Math.max(0, 100 - hoursAgo * 2);
+        
+        // Engagement score
+        const engagementRate = (post.likes + post.comments + post.shares) / 
+                              Math.max(1, post.views);
+        score += engagementRate * 50;
+        
+        // User affinity score
+        const affinity = await this.calculateUserAffinity(post.authorId, userProfile);
+        score += affinity * 30;
+        
+        // Content type preference
+        const contentTypeScore = userProfile.preferences[post.contentType] || 0;
+        score += contentTypeScore * 20;
+        
+        return score;
+    }
+    
+    async calculateUserAffinity(authorId, userProfile) {
+        // Calculate affinity based on:
+        // - Past interactions
+        // - Similar interests
+        // - Mutual connections
+        // - Engagement history
+        
+        const interactions = await this.userService.getUserInteractions(
+            userProfile.id, 
+            authorId
+        );
+        
+        let affinity = 0;
+        
+        // Like interactions
+        affinity += interactions.likes * 2;
+        
+        // Comment interactions
+        affinity += interactions.comments * 3;
+        
+        // Share interactions
+        affinity += interactions.shares * 5;
+        
+        // Normalize to 0-1 range
+        return Math.min(1, affinity / 100);
+    }
+}
+
+// Usage
+const feedService = new PullModelFeedService(userService, postService, followService);
+const feed = await feedService.getFeed('user123', 1, 20);</pre>
+        </div>
+      </div>
+
+      <div class="feed-pattern">
+        <h4>Push Model (Fan-out on Write)</h4>
+        <div class="code-block">
+<pre>// Push Model Feed Service
+class PushModelFeedService {
+    constructor(userService, postService, followService, messageQueue) {
+        this.userService = userService;
+        this.postService = postService;
+        this.followService = followService;
+        this.messageQueue = messageQueue;
+        this.feedCache = new RedisCache();
+    }
+    
+    async createPost(userId, postData) {
+        // Create the post
+        const post = await this.postService.createPost(userId, postData);
+        
+        // Fan-out to followers
+        await this.fanOutToFollowers(userId, post);
+        
+        return post;
+    }
+    
+    async fanOutToFollowers(authorId, post) {
+        // Get all followers
+        const followers = await this.followService.getFollowers(authorId);
+        
+        // Batch process followers
+        const batchSize = 1000;
+        for (let i = 0; i < followers.length; i += batchSize) {
+            const batch = followers.slice(i, i + batchSize);
+            
+            // Add to each follower's feed
+            await Promise.all(
+                batch.map(follower => this.addToFeed(follower.userId, post))
+            );
+        }
+    }
+    
+    async addToFeed(userId, post) {
+        const feedKey = `user_feed:${userId}`;
+        
+        // Add post to user's feed
+        await this.feedCache.lpush(feedKey, JSON.stringify(post));
+        
+        // Keep only recent posts (e.g., last 1000)
+        await this.feedCache.ltrim(feedKey, 0, 999);
+        
+        // Set expiration (e.g., 7 days)
+        await this.feedCache.expire(feedKey, 604800);
+    }
+    
+    async getFeed(userId, page = 1, limit = 20) {
+        const feedKey = `user_feed:${userId}`;
+        const start = (page - 1) * limit;
+        const end = start + limit - 1;
+        
+        // Get posts from feed
+        const feedData = await this.feedCache.lrange(feedKey, start, end);
+        
+        if (feedData.length === 0) {
+            return { posts: [], hasMore: false };
+        }
+        
+        // Parse posts
+        const posts = feedData.map(data => JSON.parse(data));
+        
+        // Check if there are more posts
+        const totalPosts = await this.feedCache.llen(feedKey);
+        const hasMore = end < totalPosts - 1;
+        
+        return {
+            posts: posts,
+            hasMore: hasMore,
+            page: page
+        };
+    }
+    
+    // Hybrid approach: Push for active users, Pull for inactive
+    async getFeedHybrid(userId, page = 1, limit = 20) {
+        const user = await this.userService.getUser(userId);
+        
+        if (user.isActive) {
+            // Use push model for active users
+            return await this.getFeed(userId, page, limit);
+        } else {
+            // Use pull model for inactive users
+            const pullService = new PullModelFeedService(
+                this.userService, 
+                this.postService, 
+                this.followService
+            );
+            return await pullService.getFeed(userId, page, limit);
+        }
+    }
+}
+
+// Message Queue for Async Fan-out
+class FeedMessageQueue {
+    constructor(redisClient) {
+        this.redis = redisClient;
+        this.queueName = 'feed_fanout_queue';
+    }
+    
+    async publishPost(post) {
+        const message = {
+            type: 'new_post',
+            post: post,
+            timestamp: Date.now()
+        };
+        
+        await this.redis.lpush(this.queueName, JSON.stringify(message));
+    }
+    
+    async processFanout() {
+        while (true) {
+            const message = await this.redis.brpop(this.queueName, 5);
+            
+            if (message) {
+                const data = JSON.parse(message[1]);
+                await this.handleFanout(data);
+            }
+        }
+    }
+    
+    async handleFanout(data) {
+        const { post } = data;
+        
+        // Get followers
+        const followers = await this.followService.getFollowers(post.authorId);
+        
+        // Batch process
+        const batchSize = 100;
+        for (let i = 0; i < followers.length; i += batchSize) {
+            const batch = followers.slice(i, i + batchSize);
+            
+            await Promise.all(
+                batch.map(follower => this.addToFeed(follower.userId, post))
+            );
+        }
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>📊 Feed Ranking Algorithms</h3>
+      <p>Different algorithms to rank and personalize feed content.</p>
+
+      <div class="feed-pattern">
+        <h4>Machine Learning Ranking</h4>
+        <div class="code-block">
+<pre>// ML-based Feed Ranking
+class MLFeedRanker {
+    constructor(modelService, featureService) {
+        this.modelService = modelService;
+        this.featureService = featureService;
+    }
+    
+    async rankPosts(posts, userId) {
+        // Extract features for each post
+        const features = await Promise.all(
+            posts.map(post => this.extractFeatures(post, userId))
+        );
+        
+        // Get ML model predictions
+        const scores = await this.modelService.predict(features);
+        
+        // Combine posts with scores
+        const scoredPosts = posts.map((post, index) => ({
+            ...post,
+            mlScore: scores[index]
+        }));
+        
+        // Sort by ML score
+        return scoredPosts.sort((a, b) => b.mlScore - a.mlScore);
+    }
+    
+    async extractFeatures(post, userId) {
+        const userFeatures = await this.featureService.getUserFeatures(userId);
+        const postFeatures = await this.featureService.getPostFeatures(post.id);
+        const interactionFeatures = await this.featureService.getInteractionFeatures(
+            userId, 
+            post.id
+        );
+        
+        return {
+            // User features
+            userAge: userFeatures.age,
+            userInterests: userFeatures.interests,
+            userActivityLevel: userFeatures.activityLevel,
+            
+            // Post features
+            postAge: postFeatures.age,
+            postType: postFeatures.type,
+            postEngagement: postFeatures.engagement,
+            postAuthorPopularity: postFeatures.authorPopularity,
+            
+            // Interaction features
+            hasLiked: interactionFeatures.hasLiked,
+            hasCommented: interactionFeatures.hasCommented,
+            hasShared: interactionFeatures.hasShared,
+            timeSpent: interactionFeatures.timeSpent,
+            
+            // Context features
+            timeOfDay: new Date().getHours(),
+            dayOfWeek: new Date().getDay(),
+            deviceType: userFeatures.deviceType
+        };
+    }
+}
+
+// Feature Engineering Service
+class FeatureService {
+    constructor(dbService, cacheService) {
+        this.db = dbService;
+        this.cache = cacheService;
+    }
+    
+    async getUserFeatures(userId) {
+        const cacheKey = `user_features:${userId}`;
+        let features = await this.cache.get(cacheKey);
+        
+        if (!features) {
+            const user = await this.db.getUser(userId);
+            const interactions = await this.db.getUserInteractions(userId);
+            
+            features = {
+                age: this.calculateAge(user.createdAt),
+                interests: user.interests || [],
+                activityLevel: this.calculateActivityLevel(interactions),
+                deviceType: user.lastDeviceType || 'mobile'
+            };
+            
+            await this.cache.set(cacheKey, features, 3600); // 1 hour
+        }
+        
+        return features;
+    }
+    
+    async getPostFeatures(postId) {
+        const post = await this.db.getPost(postId);
+        const engagement = await this.db.getPostEngagement(postId);
+        
+        return {
+            age: this.calculateAge(post.createdAt),
+            type: post.type,
+            engagement: this.calculateEngagementRate(engagement),
+            authorPopularity: await this.getAuthorPopularity(post.authorId)
+        };
+    }
+    
+    async getInteractionFeatures(userId, postId) {
+        const interactions = await this.db.getUserPostInteractions(userId, postId);
+        
+        return {
+            hasLiked: interactions.liked || false,
+            hasCommented: interactions.commented || false,
+            hasShared: interactions.shared || false,
+            timeSpent: interactions.timeSpent || 0
+        };
+    }
+    
+    calculateActivityLevel(interactions) {
+        const now = Date.now();
+        const weekAgo = now - (7 * 24 * 60 * 60 * 1000);
+        
+        const recentInteractions = interactions.filter(
+            i => i.timestamp > weekAgo
+        );
+        
+        return Math.min(1, recentInteractions.length / 100);
+    }
+    
+    calculateEngagementRate(engagement) {
+        const total = engagement.views || 1;
+        const interactions = engagement.likes + engagement.comments + engagement.shares;
+        
+        return interactions / total;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🔄 Real-time Feed Updates</h3>
+      <p>Implement real-time updates for feed systems.</p>
+
+      <div class="feed-pattern">
+        <h4>WebSocket-based Real-time Updates</h4>
+        <div class="code-block">
+<pre>// Real-time Feed Updates
+const WebSocket = require('ws');
+const EventEmitter = require('events');
+
+class RealTimeFeedService extends EventEmitter {
+    constructor(redisClient) {
+        super();
+        this.redis = redisClient;
+        this.connections = new Map(); // userId -> WebSocket
+        this.setupRedisSubscription();
+    }
+    
+    setupRedisSubscription() {
+        // Subscribe to feed update events
+        this.redis.subscribe('feed_updates');
+        
+        this.redis.on('message', (channel, message) => {
+            if (channel === 'feed_updates') {
+                this.handleFeedUpdate(JSON.parse(message));
+            }
+        });
+    }
+    
+    handleFeedUpdate(update) {
+        const { type, userId, data } = update;
+        
+        switch (type) {
+            case 'new_post':
+                this.handleNewPost(userId, data);
+                break;
+            case 'post_liked':
+                this.handlePostLiked(userId, data);
+                break;
+            case 'post_commented':
+                this.handlePostCommented(userId, data);
+                break;
+        }
+    }
+    
+    async handleNewPost(authorId, post) {
+        // Get author's followers
+        const followers = await this.getFollowers(authorId);
+        
+        // Send update to each follower
+        followers.forEach(followerId => {
+            this.sendUpdate(followerId, {
+                type: 'new_post',
+                post: post,
+                timestamp: Date.now()
+            });
+        });
+    }
+    
+    async handlePostLiked(userId, likeData) {
+        const { postId, likerId } = likeData;
+        
+        // Get post author
+        const post = await this.getPost(postId);
+        const authorId = post.authorId;
+        
+        // Send update to post author
+        this.sendUpdate(authorId, {
+            type: 'post_liked',
+            postId: postId,
+            likerId: likerId,
+            timestamp: Date.now()
+        });
+    }
+    
+    async handlePostCommented(userId, commentData) {
+        const { postId, commenterId, comment } = commentData;
+        
+        // Get post author
+        const post = await this.getPost(postId);
+        const authorId = post.authorId;
+        
+        // Send update to post author
+        this.sendUpdate(authorId, {
+            type: 'post_commented',
+            postId: postId,
+            commenterId: commenterId,
+            comment: comment,
+            timestamp: Date.now()
+        });
+    }
+    
+    sendUpdate(userId, update) {
+        const connection = this.connections.get(userId);
+        
+        if (connection && connection.readyState === WebSocket.OPEN) {
+            connection.send(JSON.stringify(update));
+        }
+    }
+    
+    addConnection(userId, ws) {
+        this.connections.set(userId, ws);
+        
+        ws.on('close', () => {
+            this.connections.delete(userId);
+        });
+        
+        ws.on('error', (error) => {
+            console.error('WebSocket error:', error);
+            this.connections.delete(userId);
+        });
+    }
+    
+    // Publish feed update to Redis
+    async publishFeedUpdate(type, userId, data) {
+        const update = {
+            type: type,
+            userId: userId,
+            data: data,
+            timestamp: Date.now()
+        };
+        
+        await this.redis.publish('feed_updates', JSON.stringify(update));
+    }
+}
+
+// Express.js WebSocket Server
+const express = require('express');
+const http = require('http');
+const WebSocket = require('ws');
+
+class FeedWebSocketServer {
+    constructor(port) {
+        this.app = express();
+        this.server = http.createServer(this.app);
+        this.wss = new WebSocket.Server({ server: this.server });
+        this.realTimeService = new RealTimeFeedService(redisClient);
+        
+        this.setupWebSocket();
+        this.server.listen(port);
+    }
+    
+    setupWebSocket() {
+        this.wss.on('connection', (ws, req) => {
+            // Extract user ID from JWT token
+            const userId = this.extractUserId(req);
+            
+            if (!userId) {
+                ws.close(1008, 'Unauthorized');
+                return;
+            }
+            
+            // Add connection to real-time service
+            this.realTimeService.addConnection(userId, ws);
+            
+            // Send initial feed
+            this.sendInitialFeed(userId, ws);
+            
+            // Handle incoming messages
+            ws.on('message', (message) => {
+                this.handleMessage(userId, JSON.parse(message), ws);
+            });
+        });
+    }
+    
+    async sendInitialFeed(userId, ws) {
+        try {
+            const feed = await this.feedService.getFeed(userId, 1, 20);
+            ws.send(JSON.stringify({
+                type: 'initial_feed',
+                data: feed
+            }));
+        } catch (error) {
+            ws.send(JSON.stringify({
+                type: 'error',
+                message: 'Failed to load feed'
+            }));
+        }
+    }
+    
+    async handleMessage(userId, message, ws) {
+        switch (message.type) {
+            case 'load_more':
+                await this.handleLoadMore(userId, message.page, ws);
+                break;
+            case 'like_post':
+                await this.handleLikePost(userId, message.postId, ws);
+                break;
+            case 'comment_post':
+                await this.handleCommentPost(userId, message.postId, message.comment, ws);
+                break;
+        }
+    }
+    
+    async handleLoadMore(userId, page, ws) {
+        try {
+            const feed = await this.feedService.getFeed(userId, page, 20);
+            ws.send(JSON.stringify({
+                type: 'feed_page',
+                data: feed,
+                page: page
+            }));
+        } catch (error) {
+            ws.send(JSON.stringify({
+                type: 'error',
+                message: 'Failed to load more posts'
+            }));
+        }
+    }
+    
+    async handleLikePost(userId, postId, ws) {
+        try {
+            await this.postService.likePost(userId, postId);
+            
+            // Publish update
+            await this.realTimeService.publishFeedUpdate('post_liked', userId, {
+                postId: postId,
+                likerId: userId
+            });
+            
+            ws.send(JSON.stringify({
+                type: 'post_liked',
+                postId: postId
+            }));
+        } catch (error) {
+            ws.send(JSON.stringify({
+                type: 'error',
+                message: 'Failed to like post'
+            }));
+        }
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>📈 Feed Analytics</h3>
+      <p>Track and analyze feed performance and user engagement.</p>
+
+      <div class="feed-pattern">
+        <h4>Feed Analytics Service</h4>
+        <div class="code-block">
+<pre>// Feed Analytics Service
+class FeedAnalyticsService {
+    constructor(dbService, redisClient) {
+        this.db = dbService;
+        this.redis = redisClient;
+    }
+    
+    async trackFeedView(userId, feedData) {
+        const analytics = {
+            userId: userId,
+            timestamp: Date.now(),
+            postsViewed: feedData.posts.length,
+            timeSpent: feedData.timeSpent,
+            scrollDepth: feedData.scrollDepth,
+            deviceType: feedData.deviceType,
+            sessionId: feedData.sessionId
+        };
+        
+        // Store in database
+        await this.db.insertFeedAnalytics(analytics);
+        
+        // Update real-time metrics
+        await this.updateRealTimeMetrics(userId, analytics);
+    }
+    
+    async trackPostInteraction(userId, postId, interactionType, metadata = {}) {
+        const interaction = {
+            userId: userId,
+            postId: postId,
+            type: interactionType,
+            timestamp: Date.now(),
+            metadata: metadata
+        };
+        
+        // Store interaction
+        await this.db.insertPostInteraction(interaction);
+        
+        // Update post engagement metrics
+        await this.updatePostEngagement(postId, interactionType);
+        
+        // Update user behavior metrics
+        await this.updateUserBehavior(userId, interactionType);
+    }
+    
+    async updateRealTimeMetrics(userId, analytics) {
+        const key = `user_metrics:${userId}`;
+        
+        await this.redis.hincrby(key, 'total_views', 1);
+        await this.redis.hincrby(key, 'total_time_spent', analytics.timeSpent);
+        await this.redis.hincrby(key, 'total_posts_viewed', analytics.postsViewed);
+        await this.redis.expire(key, 86400); // 24 hours
+    }
+    
+    async updatePostEngagement(postId, interactionType) {
+        const key = `post_engagement:${postId}`;
+        
+        switch (interactionType) {
+            case 'like':
+                await this.redis.hincrby(key, 'likes', 1);
+                break;
+            case 'comment':
+                await this.redis.hincrby(key, 'comments', 1);
+                break;
+            case 'share':
+                await this.redis.hincrby(key, 'shares', 1);
+                break;
+            case 'view':
+                await this.redis.hincrby(key, 'views', 1);
+                break;
+        }
+        
+        await this.redis.expire(key, 86400 * 7); // 7 days
+    }
+    
+    async getFeedMetrics(userId, timeRange = '7d') {
+        const metrics = {
+            totalViews: await this.getTotalViews(userId, timeRange),
+            averageTimeSpent: await this.getAverageTimeSpent(userId, timeRange),
+            engagementRate: await this.getEngagementRate(userId, timeRange),
+            topPostTypes: await this.getTopPostTypes(userId, timeRange),
+            peakUsageHours: await this.getPeakUsageHours(userId, timeRange)
+        };
+        
+        return metrics;
+    }
+    
+    async getTotalViews(userId, timeRange) {
+        const [rows] = await this.db.execute(`
+            SELECT COUNT(*) as total_views
+            FROM feed_analytics 
+            WHERE user_id = ? AND timestamp >= ?
+        `, [userId, this.getTimeRangeStart(timeRange)]);
+        
+        return rows[0].total_views;
+    }
+    
+    async getAverageTimeSpent(userId, timeRange) {
+        const [rows] = await this.db.execute(`
+            SELECT AVG(time_spent) as avg_time_spent
+            FROM feed_analytics 
+            WHERE user_id = ? AND timestamp >= ?
+        `, [userId, this.getTimeRangeStart(timeRange)]);
+        
+        return Math.round(rows[0].avg_time_spent || 0);
+    }
+    
+    async getEngagementRate(userId, timeRange) {
+        const [rows] = await this.db.execute(`
+            SELECT 
+                COUNT(DISTINCT fa.session_id) as total_sessions,
+                COUNT(DISTINCT pi.id) as total_interactions
+            FROM feed_analytics fa
+            LEFT JOIN post_interactions pi ON fa.user_id = pi.user_id 
+                AND pi.timestamp >= fa.timestamp 
+                AND pi.timestamp <= fa.timestamp + INTERVAL 1 HOUR
+            WHERE fa.user_id = ? AND fa.timestamp >= ?
+        `, [userId, this.getTimeRangeStart(timeRange)]);
+        
+        const { total_sessions, total_interactions } = rows[0];
+        return total_sessions > 0 ? (total_interactions / total_sessions) : 0;
+    }
+    
+    async getTopPostTypes(userId, timeRange) {
+        const [rows] = await this.db.execute(`
+            SELECT p.type, COUNT(*) as count
+            FROM post_interactions pi
+            JOIN posts p ON pi.post_id = p.id
+            WHERE pi.user_id = ? AND pi.timestamp >= ?
+            GROUP BY p.type
+            ORDER BY count DESC
+            LIMIT 5
+        `, [userId, this.getTimeRangeStart(timeRange)]);
+        
+        return rows;
+    }
+    
+    async getPeakUsageHours(userId, timeRange) {
+        const [rows] = await this.db.execute(`
+            SELECT HOUR(FROM_UNIXTIME(timestamp/1000)) as hour, COUNT(*) as count
+            FROM feed_analytics 
+            WHERE user_id = ? AND timestamp >= ?
+            GROUP BY hour
+            ORDER BY count DESC
+            LIMIT 5
+        `, [userId, this.getTimeRangeStart(timeRange)]);
+        
+        return rows;
+    }
+    
+    getTimeRangeStart(timeRange) {
+        const now = Date.now();
+        const ranges = {
+            '1d': 24 * 60 * 60 * 1000,
+            '7d': 7 * 24 * 60 * 60 * 1000,
+            '30d': 30 * 24 * 60 * 60 * 1000
+        };
+        
+        return now - (ranges[timeRange] || ranges['7d']);
+    }
+    
+    // A/B Testing for Feed Algorithms
+    async getFeedVariant(userId) {
+        const key = `feed_variant:${userId}`;
+        let variant = await this.redis.get(key);
+        
+        if (!variant) {
+            // Assign variant based on user ID hash
+            const hash = this.hashUserId(userId);
+            variant = hash % 2 === 0 ? 'control' : 'ml_ranking';
+            
+            await this.redis.setex(key, 86400 * 30, variant); // 30 days
+        }
+        
+        return variant;
+    }
+    
+    hashUserId(userId) {
+        let hash = 0;
+        for (let i = 0; i < userId.length; i++) {
+            const char = userId.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash; // Convert to 32-bit integer
+        }
+        return Math.abs(hash);
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>⚡ Performance Optimization</h3>
+
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>✅ Optimization Strategies</h4>
+          <ul>
+            <li><strong>Caching:</strong> Cache user feeds and post data</li>
+            <li><strong>CDN:</strong> Use CDN for media content</li>
+            <li><strong>Database Indexing:</strong> Index on user_id, created_at</li>
+            <li><strong>Pagination:</strong> Implement cursor-based pagination</li>
+            <li><strong>Precomputation:</strong> Precompute feeds for active users</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>❌ Common Pitfalls</h4>
+          <ul>
+            <li><strong>N+1 Queries:</strong> Inefficient database queries</li>
+            <li><strong>Cache Invalidation:</strong> Stale feed data</li>
+            <li><strong>Memory Usage:</strong> Storing too much in memory</li>
+            <li><strong>Cold Start:</strong> Slow feed generation for new users</li>
+            <li><strong>Ranking Bias:</strong> Algorithmic bias in ranking</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>📊 Feed Algorithm Comparison</h3>
+
+      <div class="comparison-table">
+        <h4>Feed Generation Approaches</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f8f9fa;">
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Approach</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Latency</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Storage</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Use Case</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Pull Model</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">High</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Low</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Simple</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Small scale, low activity</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Push Model</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Low</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">High</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Complex</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Large scale, high activity</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Hybrid Model</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Medium</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Medium</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Complex</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Mixed user activity</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Choose Right Model:</strong> Pull for small scale, Push for large scale</li>
+        <li><strong>Implement Caching:</strong> Cache feeds and user data</li>
+        <li><strong>Optimize Ranking:</strong> Use ML for personalized ranking</li>
+        <li><strong>Real-time Updates:</strong> WebSockets for live updates</li>
+        <li><strong>Analytics:</strong> Track user behavior and feed performance</li>
+        <li><strong>Performance:</strong> Optimize database queries and use CDN</li>
+        <li><strong>Scalability:</strong> Design for horizontal scaling</li>
+        <li><strong>Testing:</strong> A/B test different algorithms</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Design a complete feed system for a social media platform. Implement both pull and push models, add ML-based ranking, real-time updates via WebSockets, and comprehensive analytics. Include user preferences, content filtering, and performance optimization.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://engineering.fb.com/2015/06/02/core-data/news-feed-fyi-the-algorithm-that-connects-the-world/" target="_blank">Facebook News Feed Algorithm</a></li>
+        <li><a href="https://blog.twitter.com/engineering/en_us/topics/infrastructure/2017/the-infrastructure-behind-twitter-scale.html" target="_blank">Twitter Infrastructure</a></li>
+        <li><a href="https://instagram-engineering.com/what-powers-instagram-feed-41f8f3b7d693" target="_blank">Instagram Feed</a></li>
+        <li><a href="https://redis.io/" target="_blank">Redis</a></li>
+        <li><a href="https://kafka.apache.org/" target="_blank">Apache Kafka</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="chat_systems.html" class="btn btn-primary">Next: Learn Chat Systems →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

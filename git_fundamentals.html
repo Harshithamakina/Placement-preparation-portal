@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Git Fundamentals - Full Stack Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .git-workflow { background: #e8f5e8; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .command-group { background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔧 Git Fundamentals</h1>
+      <p>Master version control and collaboration workflows</p>
+      <div style="margin-top: 15px;">
+        <a href="web_security.html" class="nav-link">← Previous: Web Security</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="typescript.html" class="nav-link">Next: Advanced Concepts →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is Git?</h2>
+      <p><strong>Git</strong> is a distributed version control system that tracks changes in source code during software development. It enables multiple developers to work on the same project efficiently and maintains a complete history of all changes.</p>
+
+      <h3>🚀 Git Basics</h3>
+
+      <h4>Initial Setup</h4>
+      <div class="code-block">
+<pre># Configure Git with your identity
+git config --global user.name "Your Name"
+git config --global user.email "your.email@example.com"
+
+# Set default branch name
+git config --global init.defaultBranch main
+
+# Set default editor
+git config --global core.editor "code --wait"  # VS Code
+git config --global core.editor "vim"          # Vim
+
+# View configuration
+git config --list
+git config user.name</pre>
+      </div>
+
+      <h4>Repository Initialization</h4>
+      <div class="code-block">
+<pre># Initialize a new repository
+git init
+
+# Clone existing repository
+git clone https://github.com/username/repository.git
+git clone https://github.com/username/repository.git my-project
+
+# Check repository status
+git status
+
+# View commit history
+git log
+git log --oneline
+git log --graph --oneline --all</pre>
+      </div>
+
+      <h3>📝 Basic Git Operations</h3>
+
+      <h4>Tracking Changes</h4>
+      <div class="code-block">
+<pre># Add files to staging area
+git add filename.txt           # Add specific file
+git add .                      # Add all files in current directory
+git add *.js                   # Add all JavaScript files
+git add src/                   # Add all files in src directory
+
+# Remove files from staging area
+git reset filename.txt         # Unstage specific file
+git reset                      # Unstage all files
+
+# View differences
+git diff                       # Working directory vs staging area
+git diff --staged              # Staging area vs last commit
+git diff HEAD~1                # Current vs previous commit</pre>
+      </div>
+
+      <h4>Committing Changes</h4>
+      <div class="code-block">
+<pre># Commit staged changes
+git commit -m "Add user authentication feature"
+
+# Commit with detailed message
+git commit -m "Add user authentication
+
+- Implement login/logout functionality
+- Add password hashing with bcrypt
+- Create user session management
+- Add input validation for forms"
+
+# Add and commit in one step
+git commit -am "Fix bug in user validation"
+
+# Amend last commit
+git commit --amend -m "Updated commit message"
+
+# Empty commit (useful for triggering CI/CD)
+git commit --allow-empty -m "Trigger deployment"</pre>
+      </div>
+
+      <h3>🌿 Branching and Merging</h3>
+
+      <h4>Branch Operations</h4>
+      <div class="code-block">
+<pre># List branches
+git branch                     # Local branches
+git branch -r                  # Remote branches
+git branch -a                  # All branches
+
+# Create and switch to new branch
+git checkout -b feature/user-auth
+git switch -c feature/user-auth  # Modern syntax
+
+# Switch between branches
+git checkout main
+git switch main                # Modern syntax
+
+# Delete branch
+git branch -d feature/user-auth     # Delete merged branch
+git branch -D feature/user-auth     # Force delete unmerged branch
+
+# Rename branch
+git branch -m old-name new-name</pre>
+      </div>
+
+      <h4>Merging Strategies</h4>
+      <div class="code-block">
+<pre># Merge feature branch into main
+git checkout main
+git merge feature/user-auth
+
+# Fast-forward merge (linear history)
+git merge --ff-only feature/user-auth
+
+# No fast-forward merge (preserve branch history)
+git merge --no-ff feature/user-auth
+
+# Squash merge (combine all commits into one)
+git merge --squash feature/user-auth
+git commit -m "Add user authentication feature"
+
+# Rebase (rewrite history for linear progression)
+git checkout feature/user-auth
+git rebase main
+
+# Interactive rebase (edit commit history)
+git rebase -i HEAD~3</pre>
+      </div>
+
+      <h3>🔄 Remote Repositories</h3>
+
+      <h4>Working with Remotes</h4>
+      <div class="code-block">
+<pre># Add remote repository
+git remote add origin https://github.com/username/repository.git
+git remote add upstream https://github.com/original/repository.git
+
+# View remotes
+git remote -v
+
+# Push to remote
+git push origin main
+git push -u origin feature/user-auth  # Set upstream tracking
+
+# Pull from remote
+git pull origin main               # Fetch and merge
+git fetch origin                   # Fetch without merging
+git merge origin/main              # Merge fetched changes
+
+# Push all branches
+git push --all origin
+
+# Delete remote branch
+git push origin --delete feature/user-auth</pre>
+      </div>
+
+      <h3>🔧 Advanced Git Operations</h3>
+
+      <h4>Stashing Changes</h4>
+      <div class="code-block">
+<pre># Stash current changes
+git stash
+git stash push -m "Work in progress on user feature"
+
+# Stash including untracked files
+git stash -u
+
+# List stashes
+git stash list
+
+# Apply stash
+git stash apply                # Apply most recent stash
+git stash apply stash@{1}      # Apply specific stash
+
+# Pop stash (apply and remove)
+git stash pop
+
+# Drop stash
+git stash drop stash@{1}
+
+# Clear all stashes
+git stash clear</pre>
+      </div>
+
+      <h4>Undoing Changes</h4>
+      <div class="code-block">
+<pre># Undo working directory changes
+git checkout -- filename.txt      # Restore specific file
+git checkout .                     # Restore all files
+
+# Reset to previous commit
+git reset --soft HEAD~1           # Keep changes staged
+git reset --mixed HEAD~1          # Unstage changes (default)
+git reset --hard HEAD~1           # Discard all changes
+
+# Revert commit (create new commit that undoes changes)
+git revert HEAD                    # Revert last commit
+git revert abc123def               # Revert specific commit
+
+# Remove last commit from history (dangerous)
+git reset --hard HEAD~1
+
+# Reflog (recover lost commits)
+git reflog
+git checkout abc123def</pre>
+      </div>
+
+      <h3>🤝 Collaboration Workflows</h3>
+
+      <div class="git-workflow">
+        <h4>🔄 Gitflow Workflow</h4>
+        <p>A branching model designed around project releases with specific branch purposes.</p>
+        
+        <div class="code-block">
+<pre># Main branches
+main/master    # Production-ready code
+develop        # Integration branch for features
+
+# Supporting branches
+feature/*      # New features
+release/*      # Prepare new production release
+hotfix/*       # Quick fixes for production issues
+
+# Gitflow commands (with git-flow extension)
+git flow init
+
+# Feature workflow
+git flow feature start user-auth
+# ... work on feature ...
+git flow feature finish user-auth
+
+# Release workflow
+git flow release start 1.0.0
+# ... prepare release ...
+git flow release finish 1.0.0
+
+# Hotfix workflow
+git flow hotfix start critical-bug
+# ... fix bug ...
+git flow hotfix finish critical-bug</pre>
+        </div>
+      </div>
+
+      <div class="git-workflow">
+        <h4>🚀 GitHub Flow</h4>
+        <p>A simpler workflow focused on continuous deployment.</p>
+        
+        <div class="code-block">
+<pre># 1. Create feature branch
+git checkout -b feature/add-search
+
+# 2. Make changes and commit
+git add .
+git commit -m "Add search functionality"
+
+# 3. Push branch and create pull request
+git push origin feature/add-search
+
+# 4. Review, discuss, and merge via GitHub PR
+
+# 5. Delete feature branch after merge
+git branch -d feature/add-search
+git push origin --delete feature/add-search</pre>
+        </div>
+      </div>
+
+      <div class="git-workflow">
+        <h4>⚡ Feature Branch Workflow</h4>
+        <p>Each feature developed in dedicated branch, merged via pull requests.</p>
+        
+        <div class="code-block">
+<pre># Start new feature
+git checkout main
+git pull origin main
+git checkout -b feature/user-profiles
+
+# Work on feature with regular commits
+git add .
+git commit -m "Add user profile model"
+git add .
+git commit -m "Add profile edit form"
+git add .
+git commit -m "Add profile image upload"
+
+# Push and create pull request
+git push origin feature/user-profiles
+
+# After approval, merge and cleanup
+git checkout main
+git pull origin main
+git branch -d feature/user-profiles</pre>
+        </div>
+      </div>
+
+      <h3>🏷️ Tagging and Releases</h3>
+
+      <h4>Creating Tags</h4>
+      <div class="code-block">
+<pre># Lightweight tag
+git tag v1.0.0
+
+# Annotated tag (recommended)
+git tag -a v1.0.0 -m "Release version 1.0.0"
+
+# Tag specific commit
+git tag -a v1.0.1 abc123def -m "Hotfix release 1.0.1"
+
+# List tags
+git tag
+git tag -l "v1.*"
+
+# Show tag information
+git show v1.0.0
+
+# Push tags to remote
+git push origin v1.0.0         # Push specific tag
+git push origin --tags         # Push all tags
+
+# Delete tag
+git tag -d v1.0.0              # Delete local tag
+git push origin --delete v1.0.0 # Delete remote tag</pre>
+      </div>
+
+      <h3>🔍 Git Best Practices</h3>
+
+      <h4>Commit Message Guidelines</h4>
+      <div class="code-block">
+<pre># Good commit message format
+type(scope): subject
+
+body (optional)
+
+footer (optional)
+
+# Types:
+feat:     New feature
+fix:      Bug fix
+docs:     Documentation changes
+style:    Code style changes (formatting, etc.)
+refactor: Code refactoring
+test:     Add or modify tests
+chore:    Maintenance tasks
+
+# Examples:
+feat(auth): add user login functionality
+fix(api): resolve race condition in user creation
+docs(readme): update installation instructions
+style(components): fix indentation in Button component
+refactor(utils): extract validation functions
+test(auth): add unit tests for login service
+chore(deps): update dependencies to latest versions</pre>
+      </div>
+
+      <h4>.gitignore Best Practices</h4>
+      <div class="code-block">
+<pre># .gitignore example
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Production build
+/build
+/dist
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+
+# Database
+*.db
+*.sqlite</pre>
+      </div>
+
+      <h3>🛠️ Git Hooks and Automation</h3>
+
+      <h4>Pre-commit Hooks</h4>
+      <div class="code-block">
+<pre># Install pre-commit hooks with Husky
+npm install --save-dev husky lint-staged
+
+# package.json configuration
+{
+  "husky": {
+    "hooks": {
+      "pre-commit": "lint-staged",
+      "pre-push": "npm test"
+    }
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write",
+      "git add"
+    ],
+    "*.{css,scss,md}": [
+      "prettier --write",
+      "git add"
+    ]
+  }
+}
+
+# Pre-commit hook script (.git/hooks/pre-commit)
+#!/bin/sh
+# Run tests before commit
+npm test
+if [ $? -ne 0 ]; then
+  echo "Tests failed. Commit aborted."
+  exit 1
+fi
+
+# Run linter
+npm run lint
+if [ $? -ne 0 ]; then
+  echo "Linting failed. Commit aborted."
+  exit 1
+fi</pre>
+      </div>
+
+      <h3>🚨 Troubleshooting Common Issues</h3>
+
+      <h4>Merge Conflicts</h4>
+      <div class="code-block">
+<pre># When merge conflict occurs
+git status                     # See conflicted files
+
+# Edit conflicted files to resolve conflicts
+# Look for conflict markers:
+# <<<<<<< HEAD
+# Your changes
+# =======
+# Their changes
+# >>>>>>> branch-name
+
+# After resolving conflicts
+git add conflicted-file.js
+git commit                     # Complete the merge
+
+# Abort merge if needed
+git merge --abort
+
+# Use merge tool
+git mergetool</pre>
+      </div>
+
+      <h4>Common Recovery Operations</h4>
+      <div class="code-block">
+<pre># Accidentally committed to wrong branch
+git log --oneline              # Find commit hash
+git checkout correct-branch
+git cherry-pick abc123def      # Apply commit to correct branch
+git checkout wrong-branch
+git reset --hard HEAD~1        # Remove from wrong branch
+
+# Accidentally deleted branch
+git reflog                     # Find commit hash
+git checkout -b recovered-branch abc123def
+
+# Pushed sensitive data
+git filter-branch --force --index-filter \
+'git rm --cached --ignore-unmatch path/to/sensitive-file' \
+--prune-empty --tag-name-filter cat -- --all
+
+# Force push to remove from remote (dangerous)
+git push origin --force --all</pre>
+      </div>
+
+      <h3>⚙️ Git Configuration and Aliases</h3>
+
+      <h4>Useful Git Aliases</h4>
+      <div class="code-block">
+<pre># Set up useful aliases
+git config --global alias.co checkout
+git config --global alias.br branch
+git config --global alias.ci commit
+git config --global alias.st status
+git config --global alias.unstage 'reset HEAD --'
+git config --global alias.last 'log -1 HEAD'
+git config --global alias.visual '!gitk'
+git config --global alias.lg "log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit"
+
+# Advanced aliases
+git config --global alias.adog "log --all --decorate --oneline --graph"
+git config --global alias.pom "push origin main"
+git config --global alias.puom "pull origin main"
+
+# Using aliases
+git co main                    # git checkout main
+git st                         # git status
+git lg                         # Pretty log
+git adog                       # All decorations, oneline, graph</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 Git Best Practices:</strong>
+        <ul>
+          <li>Write clear, descriptive commit messages</li>
+          <li>Commit often with logical changes</li>
+          <li>Use branches for features and experiments</li>
+          <li>Always pull before pushing</li>
+          <li>Use .gitignore to exclude unnecessary files</li>
+          <li>Tag important releases</li>
+          <li>Review changes before committing</li>
+          <li>Never rewrite public history</li>
+        </ul>
+      </div>
+
+      <h3>🔄 Team Collaboration Tips</h3>
+
+      <div class="command-group">
+        <h4>Pull Request Best Practices</h4>
+        <ul>
+          <li>Keep PRs small and focused</li>
+          <li>Write descriptive PR titles and descriptions</li>
+          <li>Include screenshots for UI changes</li>
+          <li>Request specific reviewers</li>
+          <li>Respond to feedback promptly</li>
+          <li>Test thoroughly before requesting review</li>
+          <li>Squash commits when merging if needed</li>
+        </ul>
+      </div>
+
+      <div class="command-group">
+        <h4>Code Review Guidelines</h4>
+        <ul>
+          <li>Review code for logic, style, and best practices</li>
+          <li>Be constructive and respectful in feedback</li>
+          <li>Test the code if possible</li>
+          <li>Check for security vulnerabilities</li>
+          <li>Ensure proper documentation</li>
+          <li>Verify tests are included</li>
+        </ul>
+      </div>
+
+      <h3>✅ Git Workflow Summary</h3>
+      <ol>
+        <li><strong>Start:</strong> Create feature branch from main</li>
+        <li><strong>Develop:</strong> Make commits with clear messages</li>
+        <li><strong>Share:</strong> Push branch and create pull request</li>
+        <li><strong>Review:</strong> Team reviews and discusses changes</li>
+        <li><strong>Merge:</strong> Approved changes merged to main</li>
+        <li><strong>Cleanup:</strong> Delete feature branch</li>
+        <li><strong>Deploy:</strong> Release from main branch</li>
+      </ol>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Set up a repository with a team member. Practice the complete workflow: create feature branches, make commits, handle merge conflicts, create pull requests, and use different merging strategies. Implement pre-commit hooks for code quality.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://git-scm.com/doc" target="_blank">Official Git Documentation</a></li>
+        <li><a href="https://learngitbranching.js.org/" target="_blank">Learn Git Branching (Interactive)</a></li>
+        <li><a href="https://www.atlassian.com/git/tutorials" target="_blank">Atlassian Git Tutorials</a></li>
+        <li><a href="https://docs.github.com/en/get-started" target="_blank">GitHub Documentation</a></li>
+        <li><a href="https://gitexplorer.com/" target="_blank">Git Command Explorer</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="typescript.html" class="btn btn-primary">Next: Learn Advanced Concepts →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

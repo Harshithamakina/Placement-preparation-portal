@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>System Design Goals - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .metric-card { background: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #dc3545; margin: 15px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎯 System Design Goals</h1>
+      <p>Understanding Latency, Throughput, Availability, and Consistency</p>
+      <div style="margin-top: 15px;">
+        <a href="index.html" class="nav-link">← Back to Roadmap</a>
+        <a href="cap_theorem.html" class="nav-link">Next: CAP Theorem →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What are System Design Goals?</h2>
+      <p>System design goals are the fundamental objectives we aim to achieve when building distributed systems. Understanding these goals helps us make informed trade-offs and design decisions.</p>
+
+      <h3>⚡ Latency</h3>
+      <div class="metric-card">
+        <h4>Definition</h4>
+        <p><strong>Latency</strong> is the time taken to process a single request. It's measured from when a request is made until a response is received.</p>
+      </div>
+
+      <h4>Types of Latency</h4>
+      <div class="code-block">
+<pre>Network Latency:
+- Local network: 0.1-1ms
+- Same city: 1-10ms  
+- Cross-country: 50-100ms
+- Intercontinental: 100-300ms
+
+Processing Latency:
+- Memory access: 0.1μs
+- SSD read: 10-100μs
+- Database query: 1-100ms
+- API call: 10-1000ms</pre>
+      </div>
+
+      <h4>Reducing Latency</h4>
+      <ul>
+        <li><strong>Caching:</strong> Store frequently accessed data closer to users</li>
+        <li><strong>CDNs:</strong> Distribute content geographically</li>
+        <li><strong>Database optimization:</strong> Indexing, query optimization</li>
+        <li><strong>Code optimization:</strong> Efficient algorithms, reduce I/O operations</li>
+        <li><strong>Geographic distribution:</strong> Deploy servers closer to users</li>
+      </ul>
+
+      <div class="code-block">
+<pre>// Example: Caching to reduce latency
+class DataService {
+  constructor() {
+    this.cache = new Map();
+    this.cacheExpiry = 5 * 60 * 1000; // 5 minutes
+  }
+
+  async getData(key) {
+    // Check cache first
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.timestamp < this.cacheExpiry) {
+      return cached.data; // Low latency: ~1ms
+    }
+
+    // Fetch from database (high latency: ~50ms)
+    const data = await this.database.query(key);
+    this.cache.set(key, {
+      data,
+      timestamp: Date.now()
+    });
+    
+    return data;
+  }
+}</pre>
+      </div>
+
+      <h3>🔄 Throughput</h3>
+      <div class="metric-card">
+        <h4>Definition</h4>
+        <p><strong>Throughput</strong> is the number of requests processed per unit time. It measures the system's capacity to handle concurrent requests.</p>
+      </div>
+
+      <h4>Improving Throughput</h4>
+      <ul>
+        <li><strong>Horizontal scaling:</strong> Add more servers</li>
+        <li><strong>Load balancing:</strong> Distribute requests evenly</li>
+        <li><strong>Asynchronous processing:</strong> Handle requests without blocking</li>
+        <li><strong>Connection pooling:</strong> Reuse database connections</li>
+        <li><strong>Batch processing:</strong> Process multiple requests together</li>
+      </ul>
+
+      <div class="code-block">
+<pre>// Example: Connection pooling for higher throughput
+const mysql = require('mysql2');
+
+const pool = mysql.createPool({
+  host: 'localhost',
+  user: 'root',
+  password: 'password',
+  database: 'myapp',
+  connectionLimit: 100,    // Support 100 concurrent connections
+  queueLimit: 0,
+  acquireTimeout: 60000,
+  timeout: 60000
+});
+
+// Each request reuses existing connections
+async function getUser(id) {
+  return new Promise((resolve, reject) => {
+    pool.execute(
+      'SELECT * FROM users WHERE id = ?',
+      [id],
+      (error, results) => {
+        if (error) reject(error);
+        else resolve(results[0]);
+      }
+    );
+  });
+}</pre>
+      </div>
+
+      <h3>⚖️ Latency vs Throughput Trade-off</h3>
+      <div class="tip">
+        <strong>Key Insight:</strong> Latency and throughput are often in tension. Optimizing for one may hurt the other.
+        <ul>
+          <li><strong>High throughput:</strong> May increase latency due to queuing</li>
+          <li><strong>Low latency:</strong> May reduce throughput by keeping resources idle</li>
+        </ul>
+      </div>
+
+      <div class="code-block">
+<pre>Example Trade-offs:
+
+Optimizing for Low Latency:
+- Dedicated resources per request
+- Aggressive caching
+- Fewer concurrent requests
+- Result: Fast individual responses, lower overall capacity
+
+Optimizing for High Throughput:
+- Shared resources and batching
+- Request queuing
+- Higher concurrency
+- Result: More requests processed, but each takes longer</pre>
+      </div>
+
+      <h3>🟢 Availability</h3>
+      <div class="metric-card">
+        <h4>Definition</h4>
+        <p><strong>Availability</strong> is the percentage of time a system is operational and accessible. It's often measured in "nines".</p>
+      </div>
+
+      <h4>Availability Levels</h4>
+      <div class="code-block">
+<pre>Availability Levels:
+- 90% (1 nine)     = 36.5 days downtime/year
+- 99% (2 nines)    = 3.65 days downtime/year  
+- 99.9% (3 nines)  = 8.76 hours downtime/year
+- 99.99% (4 nines) = 52.6 minutes downtime/year
+- 99.999% (5 nines) = 5.26 minutes downtime/year
+
+Formula:
+Availability = (Total Time - Downtime) / Total Time × 100%</pre>
+      </div>
+
+      <h4>Improving Availability</h4>
+      <ul>
+        <li><strong>Redundancy:</strong> Eliminate single points of failure</li>
+        <li><strong>Replication:</strong> Multiple copies of data and services</li>
+        <li><strong>Failover mechanisms:</strong> Automatic switching to backup systems</li>
+        <li><strong>Health monitoring:</strong> Detect and respond to failures quickly</li>
+        <li><strong>Graceful degradation:</strong> Maintain core functionality during partial failures</li>
+      </ul>
+
+      <div class="code-block">
+<pre>// Example: Health check and failover
+class LoadBalancer {
+  constructor() {
+    this.servers = [
+      { url: 'server1.com', healthy: true },
+      { url: 'server2.com', healthy: true },
+      { url: 'server3.com', healthy: true }
+    ];
+    this.checkHealth();
+  }
+
+  async checkHealth() {
+    setInterval(async () => {
+      for (let server of this.servers) {
+        try {
+          await fetch(`http://${server.url}/health`);
+          server.healthy = true;
+        } catch (error) {
+          server.healthy = false;
+          console.log(`Server ${server.url} is down`);
+        }
+      }
+    }, 30000); // Check every 30 seconds
+  }
+
+  getHealthyServer() {
+    const healthy = this.servers.filter(s => s.healthy);
+    if (healthy.length === 0) {
+      throw new Error('No healthy servers available');
+    }
+    return healthy[Math.floor(Math.random() * healthy.length)];
+  }
+}</pre>
+      </div>
+
+      <h3>🔄 Consistency</h3>
+      <div class="metric-card">
+        <h4>Definition</h4>
+        <p><strong>Consistency</strong> ensures all nodes in a distributed system have the same data at the same time.</p>
+      </div>
+
+      <h4>Consistency Models</h4>
+      <div class="code-block">
+<pre>Strong Consistency:
+- All reads receive the most recent write
+- Higher latency, lower availability
+- Example: Bank account balances
+
+Eventual Consistency:
+- System will become consistent over time
+- Higher availability, lower latency
+- Example: Social media posts, DNS
+
+Weak Consistency:
+- No guarantees when all nodes will be consistent
+- Best performance
+- Example: Gaming leaderboards, cache systems</pre>
+      </div>
+
+      <h4>Achieving Consistency</h4>
+      <ul>
+        <li><strong>ACID transactions:</strong> Atomicity, Consistency, Isolation, Durability</li>
+        <li><strong>Two-phase commit:</strong> Coordinate writes across multiple systems</li>
+        <li><strong>Consensus algorithms:</strong> Raft, Paxos for distributed agreement</li>
+        <li><strong>Read/write quorums:</strong> Ensure majority agreement</li>
+      </ul>
+
+      <div class="code-block">
+<pre>// Example: Read/Write Quorum
+class DistributedDatabase {
+  constructor(nodes) {
+    this.nodes = nodes;
+    this.replicationFactor = 3;
+    this.writeQuorum = 2; // W + R > N ensures consistency
+    this.readQuorum = 2;
+  }
+
+  async write(key, value) {
+    const targetNodes = this.selectNodes(key, this.replicationFactor);
+    const writePromises = targetNodes.map(node => 
+      node.write(key, value)
+    );
+
+    // Wait for write quorum
+    const results = await Promise.allSettled(writePromises);
+    const successes = results.filter(r => r.status === 'fulfilled');
+    
+    if (successes.length >= this.writeQuorum) {
+      return { success: true };
+    } else {
+      throw new Error('Write failed: insufficient replicas');
+    }
+  }
+
+  async read(key) {
+    const targetNodes = this.selectNodes(key, this.replicationFactor);
+    const readPromises = targetNodes.map(node => 
+      node.read(key)
+    );
+
+    // Wait for read quorum
+    const results = await Promise.allSettled(readPromises);
+    const successes = results.filter(r => r.status === 'fulfilled');
+    
+    if (successes.length >= this.readQuorum) {
+      // Return most recent version based on timestamp
+      return this.selectLatestVersion(successes.map(r => r.value));
+    } else {
+      throw new Error('Read failed: insufficient replicas');
+    }
+  }
+}</pre>
+      </div>
+
+      <h3>⚖️ The Fundamental Trade-offs</h3>
+      <div class="tip">
+        <strong>💡 Key Insight:</strong> These goals often conflict with each other. System designers must make conscious trade-offs based on requirements:
+        
+        <ul>
+          <li><strong>Consistency vs Availability:</strong> Strong consistency reduces availability</li>
+          <li><strong>Consistency vs Performance:</strong> Coordination overhead slows the system</li>
+          <li><strong>Availability vs Partition Tolerance:</strong> The CAP theorem limitation</li>
+        </ul>
+      </div>
+
+      <h3>📊 Measuring and Monitoring</h3>
+      <div class="code-block">
+<pre>// Example: System metrics monitoring
+class SystemMonitor {
+  constructor() {
+    this.metrics = {
+      latency: [],
+      throughput: 0,
+      availability: 0,
+      errors: 0
+    };
+  }
+
+  recordRequest(startTime, endTime, success) {
+    const latency = endTime - startTime;
+    this.metrics.latency.push(latency);
+    
+    if (success) {
+      this.metrics.throughput++;
+    } else {
+      this.metrics.errors++;
+    }
+  }
+
+  getP95Latency() {
+    const sorted = this.metrics.latency.sort();
+    const index = Math.ceil(sorted.length * 0.95) - 1;
+    return sorted[index];
+  }
+
+  getAvailability() {
+    const total = this.metrics.throughput + this.metrics.errors;
+    return total > 0 ? (this.metrics.throughput / total) * 100 : 0;
+  }
+
+  generateReport() {
+    return {
+      p95_latency: this.getP95Latency(),
+      throughput: this.metrics.throughput,
+      availability: this.getAvailability(),
+      error_rate: (this.metrics.errors / (this.metrics.throughput + this.metrics.errors)) * 100
+    };
+  }
+}</pre>
+      </div>
+
+      <h3>✅ Best Practices</h3>
+      <ul>
+        <li>Define clear SLAs (Service Level Agreements) for each metric</li>
+        <li>Monitor and alert on key metrics continuously</li>
+        <li>Use percentiles (P95, P99) instead of averages for latency</li>
+        <li>Plan for failure scenarios and have recovery procedures</li>
+        <li>Make trade-off decisions based on business requirements</li>
+        <li>Test system behavior under various failure conditions</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Design a simple chat application and analyze the trade-offs. Consider: Should message delivery prioritize low latency or strong consistency? How would you ensure high availability during server failures?
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://aws.amazon.com/builders-library/" target="_blank">AWS Builders' Library</a></li>
+        <li><a href="https://sre.google/" target="_blank">Google SRE Books</a></li>
+        <li><a href="https://www.allthingsdistributed.com/" target="_blank">All Things Distributed</a></li>
+        <li><a href="https://jepsen.io/" target="_blank">Jepsen - Distributed Systems Testing</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="cap_theorem.html" class="btn btn-primary">Next: Learn CAP Theorem →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

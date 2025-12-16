@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>API Design - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .api-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #007bff; }
+    .best-practice { background: #d4edda; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    .anti-pattern { background: #f8d7da; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    .architecture-diagram { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; text-align: center; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .comparison-table { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🌐 API Design</h1>
+      <p>Design robust, scalable, and maintainable APIs</p>
+      <div style="margin-top: 15px;">
+        <a href="systems_components.html" class="nav-link">← Previous: Systems Components</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="rate_limiting.html" class="nav-link">Next: Rate Limiting →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 API Design Overview</h2>
+      <p>API Design is the process of creating interfaces that enable communication between different software components. Well-designed APIs are intuitive, consistent, scalable, and maintainable.</p>
+
+      <div class="architecture-diagram">
+        <h4>📊 API Design Principles</h4>
+        <p><strong>Consistency</strong> • <strong>Simplicity</strong> • <strong>Flexibility</strong> • <strong>Security</strong> • <strong>Performance</strong></p>
+        <p>These principles guide the creation of effective APIs</p>
+      </div>
+
+      <h3>🏗️ RESTful API Design</h3>
+      <p>REST (Representational State Transfer) is an architectural style for designing networked applications. RESTful APIs use HTTP methods and status codes to perform operations on resources.</p>
+
+      <div class="api-pattern">
+        <h4>RESTful Resource Design</h4>
+        <div class="code-block">
+<pre>// RESTful API Structure
+// Resources are nouns, actions are HTTP methods
+
+// User Management API
+GET    /api/v1/users           // List all users
+GET    /api/v1/users/123       // Get specific user
+POST   /api/v1/users           // Create new user
+PUT    /api/v1/users/123       // Update entire user
+PATCH  /api/v1/users/123       // Partial update
+DELETE /api/v1/users/123       // Delete user
+
+// Nested Resources
+GET    /api/v1/users/123/orders        // Get user's orders
+POST   /api/v1/users/123/orders        // Create order for user
+GET    /api/v1/users/123/orders/456    // Get specific order
+
+// Query Parameters for Filtering
+GET    /api/v1/users?page=1&limit=10&sort=name&order=asc
+GET    /api/v1/users?role=admin&status=active
+GET    /api/v1/users?search=john&fields=name,email
+
+// Example Implementation
+const express = require('express');
+const app = express();
+
+class UserAPI {
+    constructor() {
+        this.setupRoutes();
+    }
+    
+    setupRoutes() {
+        // GET /api/v1/users - List users with pagination
+        app.get('/api/v1/users', this.getUsers.bind(this));
+        
+        // GET /api/v1/users/:id - Get specific user
+        app.get('/api/v1/users/:id', this.getUser.bind(this));
+        
+        // POST /api/v1/users - Create new user
+        app.post('/api/v1/users', this.createUser.bind(this));
+        
+        // PUT /api/v1/users/:id - Update entire user
+        app.put('/api/v1/users/:id', this.updateUser.bind(this));
+        
+        // PATCH /api/v1/users/:id - Partial update
+        app.patch('/api/v1/users/:id', this.patchUser.bind(this));
+        
+        // DELETE /api/v1/users/:id - Delete user
+        app.delete('/api/v1/users/:id', this.deleteUser.bind(this));
+    }
+    
+    async getUsers(req, res) {
+        try {
+            const { page = 1, limit = 10, sort = 'createdAt', order = 'desc', search, role } = req.query;
+            
+            const options = {
+                page: parseInt(page),
+                limit: parseInt(limit),
+                sort: { [sort]: order === 'asc' ? 1 : -1 },
+                search,
+                role
+            };
+            
+            const result = await this.userService.getUsers(options);
+            
+            res.json({
+                data: result.users,
+                pagination: {
+                    page: result.page,
+                    limit: result.limit,
+                    total: result.total,
+                    pages: Math.ceil(result.total / result.limit),
+                    hasNext: result.page < Math.ceil(result.total / result.limit),
+                    hasPrev: result.page > 1
+                }
+            });
+        } catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    
+    async getUser(req, res) {
+        try {
+            const user = await this.userService.getUserById(req.params.id);
+            if (!user) {
+                return res.status(404).json({ error: 'User not found' });
+            }
+            res.json({ data: user });
+        } catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    
+    async createUser(req, res) {
+        try {
+            const { name, email, password, role = 'user' } = req.body;
+            
+            // Validation
+            const validation = this.validateUserData({ name, email, password });
+            if (!validation.isValid) {
+                return res.status(400).json({ 
+                    error: 'Validation failed',
+                    details: validation.errors
+                });
+            }
+            
+            const user = await this.userService.createUser({ name, email, password, role });
+            res.status(201).json({ data: user });
+        } catch (error) {
+            if (error.code === 'DUPLICATE_EMAIL') {
+                res.status(409).json({ error: 'Email already exists' });
+            } else {
+                res.status(500).json({ error: 'Internal server error' });
+            }
+        }
+    }
+    
+    async updateUser(req, res) {
+        try {
+            const { name, email, role } = req.body;
+            
+            const user = await this.userService.updateUser(req.params.id, { name, email, role });
+            if (!user) {
+                return res.status(404).json({ error: 'User not found' });
+            }
+            
+            res.json({ data: user });
+        } catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    
+    async patchUser(req, res) {
+        try {
+            const updates = req.body;
+            
+            const user = await this.userService.patchUser(req.params.id, updates);
+            if (!user) {
+                return res.status(404).json({ error: 'User not found' });
+            }
+            
+            res.json({ data: user });
+        } catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    
+    async deleteUser(req, res) {
+        try {
+            const deleted = await this.userService.deleteUser(req.params.id);
+            if (!deleted) {
+                return res.status(404).json({ error: 'User not found' });
+            }
+            res.status(204).send();
+        } catch (error) {
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+    
+    validateUserData(userData) {
+        const errors = [];
+        
+        if (!userData.name || userData.name.trim().length < 2) {
+            errors.push('Name must be at least 2 characters long');
+        }
+        
+        if (!userData.email || !this.isValidEmail(userData.email)) {
+            errors.push('Valid email is required');
+        }
+        
+        if (!userData.password || userData.password.length < 8) {
+            errors.push('Password must be at least 8 characters long');
+        }
+        
+        return {
+            isValid: errors.length === 0,
+            errors
+        };
+    }
+    
+    isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>📝 HTTP Status Codes</h3>
+      <p>Proper use of HTTP status codes provides clear feedback about the result of API operations.</p>
+
+      <div class="comparison-table">
+        <h4>Common HTTP Status Codes</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f8f9fa;">
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Code</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Category</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Usage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>200</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Success</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">GET, PUT, PATCH successful</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>201</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Created</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">POST successful, resource created</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>204</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">No Content</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">DELETE successful</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>400</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Bad Request</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Invalid request data</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>401</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Unauthorized</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Authentication required</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>403</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Forbidden</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Insufficient permissions</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>404</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Not Found</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Resource doesn't exist</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>409</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Conflict</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Resource already exists</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>422</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Unprocessable Entity</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Validation failed</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>429</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Too Many Requests</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Rate limit exceeded</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>500</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Internal Server Error</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Server error</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>🔄 API Versioning Strategies</h3>
+      <p>API versioning allows you to evolve your API while maintaining backward compatibility.</p>
+
+      <div class="api-pattern">
+        <h4>URL-based Versioning</h4>
+        <div class="code-block">
+<pre>// URL-based versioning (most common)
+GET /api/v1/users
+GET /api/v2/users
+
+// Implementation
+app.use('/api/v1', v1Router);
+app.use('/api/v2', v2Router);
+
+// Version-specific routes
+const v1Router = express.Router();
+const v2Router = express.Router();
+
+v1Router.get('/users', (req, res) => {
+    // V1 implementation
+    res.json({ version: 'v1', users: [] });
+});
+
+v2Router.get('/users', (req, res) => {
+    // V2 implementation with enhanced features
+    res.json({ 
+        version: 'v2', 
+        users: [],
+        metadata: { total: 0, page: 1 }
+    });
+});</pre>
+        </div>
+      </div>
+
+      <div class="api-pattern">
+        <h4>Header-based Versioning</h4>
+        <div class="code-block">
+<pre>// Header-based versioning
+// Accept: application/vnd.api+json;version=1
+// Accept: application/vnd.api+json;version=2
+
+app.use('/api', (req, res, next) => {
+    const acceptHeader = req.headers.accept;
+    const versionMatch = acceptHeader?.match(/version=(\d+)/);
+    const version = versionMatch ? versionMatch[1] : '1';
+    
+    req.apiVersion = `v${version}`;
+    next();
+});
+
+app.get('/api/users', (req, res) => {
+    const version = req.apiVersion;
+    
+    if (version === 'v1') {
+        res.json({ version: 'v1', users: [] });
+    } else if (version === 'v2') {
+        res.json({ 
+            version: 'v2', 
+            users: [],
+            pagination: { page: 1, limit: 10 }
+        });
+    } else {
+        res.status(400).json({ error: 'Unsupported API version' });
+    }
+});</pre>
+        </div>
+      </div>
+
+      <div class="api-pattern">
+        <h4>Query Parameter Versioning</h4>
+        <div class="code-block">
+<pre>// Query parameter versioning
+// GET /api/users?version=1
+// GET /api/users?version=2
+
+app.use('/api', (req, res, next) => {
+    const version = req.query.version || '1';
+    req.apiVersion = `v${version}`;
+    next();
+});
+
+// Backward compatibility middleware
+app.use('/api', (req, res, next) => {
+    // Remove version from query params to avoid conflicts
+    delete req.query.version;
+    next();
+});</pre>
+        </div>
+      </div>
+
+      <h3>🛡️ API Security Best Practices</h3>
+
+      <div class="best-practice">
+        <h4>✅ Security Best Practices</h4>
+        <ul>
+          <li><strong>Authentication:</strong> Use JWT tokens, OAuth 2.0, or API keys</li>
+          <li><strong>Authorization:</strong> Implement role-based access control (RBAC)</li>
+          <li><strong>HTTPS:</strong> Always use HTTPS in production</li>
+          <li><strong>Input Validation:</strong> Validate and sanitize all inputs</li>
+          <li><strong>Rate Limiting:</strong> Implement rate limiting to prevent abuse</li>
+          <li><strong>CORS:</strong> Configure Cross-Origin Resource Sharing properly</li>
+          <li><strong>Error Handling:</strong> Don't expose sensitive information in errors</li>
+        </ul>
+      </div>
+
+      <div class="api-pattern">
+        <h4>Security Implementation</h4>
+        <div class="code-block">
+<pre>// Security middleware
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const cors = require('cors');
+
+// Security headers
+app.use(helmet());
+
+// CORS configuration
+app.use(cors({
+    origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+// Rate limiting
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // limit each IP to 100 requests per windowMs
+    message: 'Too many requests from this IP'
+});
+app.use('/api/', limiter);
+
+// Input validation middleware
+const validateRequest = (schema) => {
+    return (req, res, next) => {
+        const { error } = schema.validate(req.body);
+        if (error) {
+            return res.status(400).json({
+                error: 'Validation failed',
+                details: error.details.map(detail => detail.message)
+            });
+        }
+        next();
+    };
+};
+
+// JWT authentication middleware
+const authenticateToken = (req, res, next) => {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    
+    if (!token) {
+        return res.status(401).json({ error: 'Access token required' });
+    }
+    
+    jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+        if (err) {
+            return res.status(403).json({ error: 'Invalid token' });
+        }
+        req.user = user;
+        next();
+    });
+};
+
+// Usage
+app.post('/api/users', 
+    validateRequest(userSchema),
+    authenticateToken,
+    createUser
+);</pre>
+        </div>
+      </div>
+
+      <h3>📊 API Documentation</h3>
+      <p>Comprehensive documentation is essential for API adoption and maintenance.</p>
+
+      <div class="api-pattern">
+        <h4>OpenAPI/Swagger Documentation</h4>
+        <div class="code-block">
+<pre>// OpenAPI 3.0 specification
+const swaggerJSDoc = require('swagger-jsdoc');
+
+const options = {
+    definition: {
+        openapi: '3.0.0',
+        info: {
+            title: 'User Management API',
+            version: '1.0.0',
+            description: 'API for managing users',
+        },
+        servers: [
+            {
+                url: 'https://api.example.com/v1',
+                description: 'Production server',
+            },
+        ],
+        components: {
+            securitySchemes: {
+                bearerAuth: {
+                    type: 'http',
+                    scheme: 'bearer',
+                    bearerFormat: 'JWT',
+                },
+            },
+            schemas: {
+                User: {
+                    type: 'object',
+                    required: ['name', 'email'],
+                    properties: {
+                        id: {
+                            type: 'string',
+                            description: 'User ID',
+                        },
+                        name: {
+                            type: 'string',
+                            description: 'User name',
+                        },
+                        email: {
+                            type: 'string',
+                            format: 'email',
+                            description: 'User email',
+                        },
+                        role: {
+                            type: 'string',
+                            enum: ['user', 'admin'],
+                            description: 'User role',
+                        },
+                    },
+                },
+                Error: {
+                    type: 'object',
+                    properties: {
+                        error: {
+                            type: 'string',
+                            description: 'Error message',
+                        },
+                        details: {
+                            type: 'array',
+                            items: { type: 'string' },
+                            description: 'Error details',
+                        },
+                    },
+                },
+            },
+        },
+        security: [
+            {
+                bearerAuth: [],
+            },
+        ],
+    },
+    apis: ['./routes/*.js'], // paths to files containing OpenAPI definitions
+};
+
+const specs = swaggerJSDoc(options);
+
+// Swagger UI setup
+const swaggerUi = require('swagger-ui-express');
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
+
+// API endpoint documentation
+/**
+ * @swagger
+ * /api/v1/users:
+ *   get:
+ *     summary: Get all users
+ *     tags: [Users]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Number of users per page
+ *     responses:
+ *       200:
+ *         description: List of users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/User'
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+app.get('/api/v1/users', getUsers);</pre>
+        </div>
+      </div>
+
+      <h3>⚡ Performance Optimization</h3>
+
+      <div class="best-practice">
+        <h4>✅ Performance Best Practices</h4>
+        <ul>
+          <li><strong>Pagination:</strong> Implement pagination for large datasets</li>
+          <li><strong>Caching:</strong> Use HTTP caching headers and Redis</li>
+          <li><strong>Compression:</strong> Enable gzip compression</li>
+          <li><strong>Field Selection:</strong> Allow clients to specify required fields</li>
+          <li><strong>Database Optimization:</strong> Use proper indexing and query optimization</li>
+          <li><strong>Connection Pooling:</strong> Implement database connection pooling</li>
+        </ul>
+      </div>
+
+      <div class="api-pattern">
+        <h4>Performance Implementation</h4>
+        <div class="code-block">
+<pre>// Compression middleware
+const compression = require('compression');
+app.use(compression());
+
+// Caching middleware
+const cache = require('memory-cache');
+
+const cacheMiddleware = (duration) => {
+    return (req, res, next) => {
+        const key = `__express__${req.originalUrl || req.url}`;
+        const cachedBody = cache.get(key);
+        
+        if (cachedBody) {
+            res.json(cachedBody);
+            return;
+        } else {
+            res.sendResponse = res.json;
+            res.json = (body) => {
+                cache.put(key, body, duration * 1000);
+                res.sendResponse(body);
+            };
+            next();
+        }
+    };
+};
+
+// Field selection
+app.get('/api/v1/users', (req, res) => {
+    const fields = req.query.fields?.split(',') || ['id', 'name', 'email'];
+    const users = await userService.getUsers({ fields });
+    res.json({ data: users });
+});
+
+// Database query optimization
+class UserService {
+    async getUsers(options = {}) {
+        const { page = 1, limit = 10, fields = ['*'], sort = 'createdAt', order = 'desc' } = options;
+        
+        const query = this.db
+            .select(fields)
+            .from('users')
+            .orderBy(sort, order)
+            .limit(limit)
+            .offset((page - 1) * limit);
+        
+        const [users, total] = await Promise.all([
+            query,
+            this.db('users').count('* as count').first()
+        ]);
+        
+        return {
+            users,
+            pagination: {
+                page,
+                limit,
+                total: parseInt(total.count),
+                pages: Math.ceil(total.count / limit)
+            }
+        };
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>❌ Common API Design Anti-patterns</h3>
+
+      <div class="anti-pattern">
+        <h4>❌ Anti-patterns to Avoid</h4>
+        <ul>
+          <li><strong>Inconsistent Naming:</strong> Using different naming conventions across endpoints</li>
+          <li><strong>Verb in URLs:</strong> Using verbs in URLs instead of HTTP methods</li>
+          <li><strong>Deep Nesting:</strong> Creating deeply nested resource hierarchies</li>
+          <li><strong>Inconsistent Response Format:</strong> Different response structures for similar operations</li>
+          <li><strong>Missing Error Handling:</strong> Not providing proper error responses</li>
+          <li><strong>Over-fetching:</strong> Returning more data than needed</li>
+          <li><strong>Under-fetching:</strong> Requiring multiple requests for related data</li>
+        </ul>
+      </div>
+
+      <div class="api-pattern">
+        <h4>Anti-pattern Examples</h4>
+        <div class="code-block">
+<pre>// ❌ BAD: Inconsistent naming
+GET /api/getUsers
+POST /api/create_user
+PUT /api/updateUser
+
+// ✅ GOOD: Consistent naming
+GET /api/users
+POST /api/users
+PUT /api/users/:id
+
+// ❌ BAD: Verb in URL
+POST /api/users/create
+POST /api/users/delete
+POST /api/users/update
+
+// ✅ GOOD: Use HTTP methods
+POST /api/users
+DELETE /api/users/:id
+PUT /api/users/:id
+
+// ❌ BAD: Deep nesting
+GET /api/users/123/orders/456/items/789/reviews
+
+// ✅ GOOD: Flatten when possible
+GET /api/orders/456/items/789/reviews
+GET /api/reviews?orderItemId=789
+
+// ❌ BAD: Inconsistent response format
+// GET /api/users/123
+{ "user": { "id": 123, "name": "John" } }
+
+// GET /api/users/456
+{ "id": 456, "name": "Jane" }
+
+// ✅ GOOD: Consistent response format
+// GET /api/users/123
+{ "data": { "id": 123, "name": "John" } }
+
+// GET /api/users/456
+{ "data": { "id": 456, "name": "Jane" } }</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>RESTful Design:</strong> Follow REST principles and use proper HTTP methods</li>
+        <li><strong>Consistent Naming:</strong> Use consistent naming conventions throughout your API</li>
+        <li><strong>Proper Status Codes:</strong> Use appropriate HTTP status codes for different scenarios</li>
+        <li><strong>Versioning:</strong> Implement API versioning for backward compatibility</li>
+        <li><strong>Security:</strong> Implement authentication, authorization, and input validation</li>
+        <li><strong>Documentation:</strong> Provide comprehensive API documentation</li>
+        <li><strong>Performance:</strong> Optimize for performance with caching, pagination, and compression</li>
+        <li><strong>Error Handling:</strong> Provide clear, consistent error responses</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Design a complete RESTful API for a blog system. Include endpoints for users, posts, comments, and categories. Implement proper authentication, pagination, filtering, and error handling. Add comprehensive documentation using OpenAPI/Swagger.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://restfulapi.net/" target="_blank">RESTful API Design</a></li>
+        <li><a href="https://swagger.io/" target="_blank">OpenAPI/Swagger</a></li>
+        <li><a href="https://httpstatuses.com/" target="_blank">HTTP Status Codes</a></li>
+        <li><a href="https://jsonapi.org/" target="_blank">JSON API Specification</a></li>
+        <li><a href="https://expressjs.com/" target="_blank">Express.js</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="rate_limiting.html" class="btn btn-primary">Next: Learn Rate Limiting →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

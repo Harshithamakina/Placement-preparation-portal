@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Array Basics - DSA Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .array-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    .comparison-table { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .pros, .cons { padding: 15px; border-radius: 8px; }
+    .pros { background: #d4edda; border-left: 4px solid #28a745; }
+    .cons { background: #f8d7da; border-left: 4px solid #dc3545; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔹 Array Basics</h1>
+      <p>Master the fundamental data structure - Arrays</p>
+      <div style="margin-top: 15px;">
+        <a href="index.html" class="nav-link">← Back to Roadmap</a>
+        <a href="two_pointer.html" class="nav-link">Next: Two Pointer →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 Array Overview</h2>
+      <p>An array is a collection of elements stored in contiguous memory locations. Each element can be accessed directly using its index, making arrays one of the most fundamental and efficient data structures in computer science.</p>
+
+      <div class="algorithm-explanation">
+        <h4>📊 Array Characteristics</h4>
+        <ul>
+          <li><strong>Fixed Size:</strong> Arrays have a predetermined size that cannot be changed</li>
+          <li><strong>Contiguous Memory:</strong> Elements are stored in adjacent memory locations</li>
+          <li><strong>Indexed Access:</strong> Direct access to any element using its index</li>
+          <li><strong>Homogeneous:</strong> All elements must be of the same data type</li>
+          <li><strong>Zero-based Indexing:</strong> First element is at index 0</li>
+      </ul>
+      </div>
+
+      <h3>🏗️ Array Declaration and Initialization</h3>
+      <p>Different ways to declare and initialize arrays in various programming languages.</p>
+
+      <div class="array-pattern">
+        <h4>Array Declaration in Different Languages</h4>
+        <div class="code-block">
+<pre>// C/C++
+int arr[5];                    // Declaration
+int arr[5] = {1, 2, 3, 4, 5}; // Declaration with initialization
+int arr[] = {1, 2, 3, 4, 5};  // Size inferred from initialization
+
+// Java
+int[] arr = new int[5];                    // Declaration
+int[] arr = {1, 2, 3, 4, 5};              // Declaration with initialization
+int[] arr = new int[]{1, 2, 3, 4, 5};     // Alternative syntax
+
+// Python (Lists - dynamic arrays)
+arr = []                    # Empty list
+arr = [1, 2, 3, 4, 5]      # List with elements
+arr = [0] * 5              # List with 5 zeros
+
+// JavaScript
+let arr = [];                    // Empty array
+let arr = [1, 2, 3, 4, 5];      // Array with elements
+let arr = new Array(5);         // Array with 5 undefined elements
+let arr = new Array(5).fill(0); // Array with 5 zeros
+
+// C#
+int[] arr = new int[5];                    // Declaration
+int[] arr = {1, 2, 3, 4, 5};              // Declaration with initialization
+int[] arr = new int[]{1, 2, 3, 4, 5};     // Alternative syntax</pre>
+        </div>
+      </div>
+
+      <h3>🔧 Array Operations</h3>
+      <p>Fundamental operations that can be performed on arrays.</p>
+
+      <div class="array-pattern">
+        <h4>Traversal - Visiting Each Element</h4>
+        <div class="code-block">
+<pre>// C/C++
+#include &lt;iostream&gt;
+using namespace std;
+
+void traverseArray(int arr[], int size) {
+    cout << "Array elements: ";
+    for(int i = 0; i < size; i++) {
+    cout << arr[i] << " ";
+}
+    cout << endl;
+}
+
+// Java
+public static void traverseArray(int[] arr) {
+    System.out.print("Array elements: ");
+    for(int i = 0; i < arr.length; i++) {
+        System.out.print(arr[i] + " ");
+    }
+    System.out.println();
+}
+
+// Python
+def traverse_array(arr):
+    print("Array elements:", end=" ")
+    for element in arr:
+        print(element, end=" ")
+    print()
+
+# Using enumerate for index and value
+def traverse_with_index(arr):
+    for index, value in enumerate(arr):
+        print(f"Index {index}: {value}")
+
+// JavaScript
+function traverseArray(arr) {
+    console.log("Array elements:", arr.join(" "));
+}
+
+// Using forEach
+arr.forEach((element, index) => {
+    console.log(`Index ${index}: ${element}`);
+});</pre>
+        </div>
+      </div>
+
+      <div class="array-pattern">
+        <h4>Insertion - Adding Elements</h4>
+        <div class="code-block">
+<pre>// Insertion at the end
+void insertAtEnd(int arr[], int& size, int capacity, int element) {
+    if (size < capacity) {
+        arr[size] = element;
+        size++;
+        cout << "Element " << element << " inserted at end" << endl;
+    } else {
+        cout << "Array is full!" << endl;
+    }
+}
+
+// Insertion at specific position
+void insertAtPosition(int arr[], int& size, int capacity, int element, int position) {
+    if (size >= capacity) {
+        cout << "Array is full!" << endl;
+        return;
+    }
+    
+    if (position < 0 || position > size) {
+        cout << "Invalid position!" << endl;
+        return;
+    }
+    
+    // Shift elements to the right
+    for (int i = size; i > position; i--) {
+        arr[i] = arr[i - 1];
+    }
+    
+    arr[position] = element;
+    size++;
+    cout << "Element " << element << " inserted at position " << position << endl;
+}
+
+// Java implementation
+public class ArrayInsertion {
+    private int[] arr;
+    private int size;
+    private int capacity;
+    
+    public ArrayInsertion(int capacity) {
+        this.capacity = capacity;
+        this.arr = new int[capacity];
+        this.size = 0;
+    }
+    
+    public void insertAtEnd(int element) {
+        if (size < capacity) {
+            arr[size] = element;
+            size++;
+            System.out.println("Element " + element + " inserted at end");
+        } else {
+            System.out.println("Array is full!");
+        }
+    }
+    
+    public void insertAtPosition(int element, int position) {
+        if (size >= capacity) {
+            System.out.println("Array is full!");
+            return;
+        }
+        
+        if (position < 0 || position > size) {
+            System.out.println("Invalid position!");
+            return;
+        }
+        
+        // Shift elements to the right
+        for (int i = size; i > position; i--) {
+            arr[i] = arr[i - 1];
+        }
+        
+        arr[position] = element;
+        size++;
+        System.out.println("Element " + element + " inserted at position " + position);
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="array-pattern">
+        <h4>Deletion - Removing Elements</h4>
+        <div class="code-block">
+<pre>// Deletion from specific position
+void deleteAtPosition(int arr[], int& size, int position) {
+    if (position < 0 || position >= size) {
+        cout << "Invalid position!" << endl;
+        return;
+    }
+    
+    int deletedElement = arr[position];
+    
+    // Shift elements to the left
+    for (int i = position; i < size - 1; i++) {
+        arr[i] = arr[i + 1];
+    }
+    
+    size--;
+    cout << "Element " << deletedElement << " deleted from position " << position << endl;
+}
+
+// Deletion by value
+bool deleteByValue(int arr[], int& size, int value) {
+    for (int i = 0; i < size; i++) {
+        if (arr[i] == value) {
+            // Shift elements to the left
+            for (int j = i; j < size - 1; j++) {
+                arr[j] = arr[j + 1];
+            }
+            size--;
+            cout << "Element " << value << " deleted" << endl;
+            return true;
+        }
+    }
+    cout << "Element " << value << " not found" << endl;
+    return false;
+}
+
+// Python implementation
+def delete_at_position(arr, position):
+    if position < 0 or position >= len(arr):
+        print("Invalid position!")
+        return None
+    
+    deleted_element = arr.pop(position)
+    print(f"Element {deleted_element} deleted from position {position}")
+    return deleted_element
+
+def delete_by_value(arr, value):
+    if value in arr:
+        arr.remove(value)
+        print(f"Element {value} deleted")
+        return True
+    else:
+        print(f"Element {value} not found")
+        return False</pre>
+        </div>
+      </div>
+
+      <h3>🔍 Searching Algorithms</h3>
+      <p>Different methods to find elements in arrays.</p>
+
+      <div class="array-pattern">
+        <h4>Linear Search</h4>
+        <div class="code-block">
+<pre>// Linear Search - O(n) time complexity
+int linearSearch(int arr[], int size, int target) {
+    for (int i = 0; i < size; i++) {
+        if (arr[i] == target) {
+            return i; // Return index if found
+        }
+    }
+    return -1; // Return -1 if not found
+}
+
+// Enhanced linear search with multiple occurrences
+vector<int> linearSearchAll(int arr[], int size, int target) {
+    vector<int> indices;
+    for (int i = 0; i < size; i++) {
+        if (arr[i] == target) {
+            indices.push_back(i);
+        }
+    }
+    return indices;
+}
+
+// Java implementation
+public class LinearSearch {
+    public static int search(int[] arr, int target) {
+        for (int i = 0; i < arr.length; i++) {
+            if (arr[i] == target) {
+                return i;
+            }
+        }
+        return -1;
+    }
+    
+    public static List<Integer> searchAll(int[] arr, int target) {
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < arr.length; i++) {
+            if (arr[i] == target) {
+                indices.add(i);
+            }
+        }
+        return indices;
+    }
+}
+
+// Python implementation
+def linear_search(arr, target):
+    for i, element in enumerate(arr):
+        if element == target:
+            return i
+    return -1
+
+def linear_search_all(arr, target):
+    indices = []
+    for i, element in enumerate(arr):
+        if element == target:
+            indices.append(i)
+    return indices</pre>
+        </div>
+      </div>
+
+      <div class="array-pattern">
+        <h4>Binary Search</h4>
+        <div class="code-block">
+<pre>// Binary Search - O(log n) time complexity (requires sorted array)
+int binarySearch(int arr[], int size, int target) {
+    int left = 0;
+    int right = size - 1;
+    
+    while (left <= right) {
+        int mid = left + (right - left) / 2; // Avoid overflow
+        
+        if (arr[mid] == target) {
+            return mid;
+        } else if (arr[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+    
+    return -1; // Not found
+}
+
+// Recursive binary search
+int binarySearchRecursive(int arr[], int left, int right, int target) {
+    if (left > right) {
+        return -1;
+    }
+    
+    int mid = left + (right - left) / 2;
+    
+    if (arr[mid] == target) {
+        return mid;
+    } else if (arr[mid] < target) {
+        return binarySearchRecursive(arr, mid + 1, right, target);
+    } else {
+        return binarySearchRecursive(arr, left, mid - 1, target);
+    }
+}
+
+// Find first occurrence
+int findFirstOccurrence(int arr[], int size, int target) {
+    int left = 0;
+    int right = size - 1;
+    int result = -1;
+    
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+        
+        if (arr[mid] == target) {
+            result = mid;
+            right = mid - 1; // Continue searching in left half
+        } else if (arr[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+    
+    return result;
+}
+
+// Find last occurrence
+int findLastOccurrence(int arr[], int size, int target) {
+    int left = 0;
+    int right = size - 1;
+    int result = -1;
+    
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+        
+        if (arr[mid] == target) {
+            result = mid;
+            left = mid + 1; // Continue searching in right half
+        } else if (arr[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+    
+    return result;
+}</pre>
+        </div>
+      </div>
+
+      <h3>📊 Time and Space Complexity</h3>
+
+      <div class="comparison-table">
+        <h4>Array Operations Complexity</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f8f9fa;">
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Operation</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Time Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Space Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Access</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Direct index access</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Search (Linear)</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Worst case scenario</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Search (Binary)</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(log n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Requires sorted array</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Insertion (End)</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">If space available</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Insertion (Beginning)</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Requires shifting</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Deletion (End)</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">No shifting needed</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Deletion (Beginning)</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Requires shifting</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Traversal</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Visit each element once</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>🎯 Common Array Problems</h3>
+
+      <div class="array-pattern">
+        <h4>Two Sum Problem</h4>
+        <div class="code-block">
+<pre>// Problem: Find two numbers that add up to target
+// Approach 1: Brute Force - O(n²)
+vector<int> twoSumBruteForce(vector<int>& nums, int target) {
+    for (int i = 0; i < nums.size(); i++) {
+        for (int j = i + 1; j < nums.size(); j++) {
+            if (nums[i] + nums[j] == target) {
+                return {i, j};
+            }
+        }
+    }
+    return {};
+}
+
+// Approach 2: Hash Map - O(n)
+vector<int> twoSumHashMap(vector<int>& nums, int target) {
+    unordered_map<int, int> numMap;
+    
+    for (int i = 0; i < nums.size(); i++) {
+        int complement = target - nums[i];
+        
+        if (numMap.find(complement) != numMap.end()) {
+            return {numMap[complement], i};
+        }
+        
+        numMap[nums[i]] = i;
+    }
+    
+    return {};
+}
+
+// Java implementation
+public class TwoSum {
+    public int[] twoSum(int[] nums, int target) {
+        Map<Integer, Integer> numMap = new HashMap<>();
+        
+        for (int i = 0; i < nums.length; i++) {
+            int complement = target - nums[i];
+            
+            if (numMap.containsKey(complement)) {
+                return new int[]{numMap.get(complement), i};
+            }
+            
+            numMap.put(nums[i], i);
+        }
+        
+        return new int[0];
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="array-pattern">
+        <h4>Maximum Subarray (Kadane's Algorithm)</h4>
+        <div class="code-block">
+<pre>// Problem: Find the contiguous subarray with maximum sum
+// Kadane's Algorithm - O(n)
+int maxSubArray(vector<int>& nums) {
+    int maxSoFar = nums[0];
+    int maxEndingHere = nums[0];
+    
+    for (int i = 1; i < nums.size(); i++) {
+        maxEndingHere = max(nums[i], maxEndingHere + nums[i]);
+        maxSoFar = max(maxSoFar, maxEndingHere);
+    }
+    
+    return maxSoFar;
+}
+
+// Extended version that also returns the subarray indices
+struct SubarrayResult {
+    int sum;
+    int start;
+    int end;
+};
+
+SubarrayResult maxSubArrayWithIndices(vector<int>& nums) {
+    int maxSoFar = nums[0];
+    int maxEndingHere = nums[0];
+    int start = 0, end = 0, tempStart = 0;
+    
+    for (int i = 1; i < nums.size(); i++) {
+        if (maxEndingHere < 0) {
+            maxEndingHere = nums[i];
+            tempStart = i;
+        } else {
+            maxEndingHere += nums[i];
+        }
+        
+        if (maxEndingHere > maxSoFar) {
+            maxSoFar = maxEndingHere;
+            start = tempStart;
+            end = i;
+        }
+    }
+    
+    return {maxSoFar, start, end};
+}
+
+// Python implementation
+def max_subarray(nums):
+    max_so_far = max_ending_here = nums[0]
+    
+    for i in range(1, len(nums)):
+        max_ending_here = max(nums[i], max_ending_here + nums[i])
+        max_so_far = max(max_so_far, max_ending_here)
+    
+    return max_so_far</pre>
+        </div>
+      </div>
+
+      <h3>⚡ Array Optimization Techniques</h3>
+
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>✅ Array Advantages</h4>
+          <ul>
+            <li><strong>Fast Access:</strong> O(1) random access by index</li>
+            <li><strong>Memory Efficient:</strong> Contiguous memory allocation</li>
+            <li><strong>Cache Friendly:</strong> Good spatial locality</li>
+            <li><strong>Simple Implementation:</strong> Easy to understand and implement</li>
+            <li><strong>Predictable Performance:</strong> Consistent access time</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>❌ Array Disadvantages</h4>
+          <ul>
+            <li><strong>Fixed Size:</strong> Cannot resize dynamically</li>
+            <li><strong>Insertion/Deletion Cost:</strong> O(n) for middle operations</li>
+            <li><strong>Memory Waste:</strong> May allocate more than needed</li>
+            <li><strong>No Built-in Methods:</strong> Manual implementation required</li>
+            <li><strong>Type Restriction:</strong> All elements must be same type</li>
+      </ul>
+    </div>
+      </div>
+
+      <div class="array-pattern">
+        <h4>Dynamic Array Implementation</h4>
+        <div class="code-block">
+<pre>// Dynamic Array (Vector) implementation
+class DynamicArray {
+private:
+    int* arr;
+    int capacity;
+    int size;
+    
+    void resize() {
+        capacity *= 2;
+        int* newArr = new int[capacity];
+        
+        for (int i = 0; i < size; i++) {
+            newArr[i] = arr[i];
+        }
+        
+        delete[] arr;
+        arr = newArr;
+    }
+    
+public:
+    DynamicArray() {
+        capacity = 1;
+        size = 0;
+        arr = new int[capacity];
+    }
+    
+    ~DynamicArray() {
+        delete[] arr;
+    }
+    
+    void push_back(int element) {
+        if (size >= capacity) {
+            resize();
+        }
+        arr[size] = element;
+        size++;
+    }
+    
+    int get(int index) {
+        if (index < 0 || index >= size) {
+            throw out_of_range("Index out of range");
+        }
+        return arr[index];
+    }
+    
+    void set(int index, int element) {
+        if (index < 0 || index >= size) {
+            throw out_of_range("Index out of range");
+        }
+        arr[index] = element;
+    }
+    
+    int getSize() {
+        return size;
+    }
+    
+    int getCapacity() {
+        return capacity;
+    }
+};
+
+// Java ArrayList-like implementation
+public class MyArrayList<T> {
+    private Object[] arr;
+    private int size;
+    private int capacity;
+    
+    public MyArrayList() {
+        capacity = 10;
+        size = 0;
+        arr = new Object[capacity];
+    }
+    
+    public void add(T element) {
+        if (size >= capacity) {
+            resize();
+        }
+        arr[size] = element;
+        size++;
+    }
+    
+    @SuppressWarnings("unchecked")
+    public T get(int index) {
+        if (index < 0 || index >= size) {
+            throw new IndexOutOfBoundsException("Index out of range");
+        }
+        return (T) arr[index];
+    }
+    
+    private void resize() {
+        capacity *= 2;
+        Object[] newArr = new Object[capacity];
+        System.arraycopy(arr, 0, newArr, 0, size);
+        arr = newArr;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Choose Right Size:</strong> Allocate appropriate initial capacity</li>
+        <li><strong>Use Binary Search:</strong> For sorted arrays, prefer binary search over linear</li>
+        <li><strong>Handle Edge Cases:</strong> Check for empty arrays and invalid indices</li>
+        <li><strong>Optimize Memory:</strong> Use dynamic arrays when size is unknown</li>
+        <li><strong>Consider Alternatives:</strong> Use vectors/lists for frequent insertions/deletions</li>
+        <li><strong>Cache Performance:</strong> Access elements sequentially when possible</li>
+        <li><strong>Error Handling:</strong> Always validate array bounds</li>
+        <li><strong>Algorithm Choice:</strong> Select appropriate algorithm based on requirements</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Implement a complete array class with all basic operations. Add methods for sorting, searching, and common algorithms like two sum and maximum subarray. Include proper error handling and optimization techniques.
+  </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://en.cppreference.com/w/cpp/container/vector" target="_blank">C++ Vector Reference</a></li>
+        <li><a href="https://docs.oracle.com/javase/8/docs/api/java/util/ArrayList.html" target="_blank">Java ArrayList Documentation</a></li>
+        <li><a href="https://docs.python.org/3/tutorial/datastructures.html#more-on-lists" target="_blank">Python Lists Documentation</a></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" target="_blank">JavaScript Array Reference</a></li>
+        <li><a href="https://leetcode.com/tag/array/" target="_blank">LeetCode Array Problems</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="two_pointer.html" class="btn btn-primary">Next: Two Pointer →</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Mark this concept as completed
+    window.onload = function() {
+      localStorage.setItem("c1", "done");
+    }
+  </script>
+</body>
+</html>

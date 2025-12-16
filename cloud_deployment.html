@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cloud Deployment - Full Stack Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .cloud-providers { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 20px 0; }
+    .provider-card { background: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107; }
+    .deployment-option { background: #e9ecef; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>☁️ Cloud Deployment</h1>
+      <p>Deploy applications on AWS, Azure, Google Cloud, Vercel, and Render</p>
+      <div style="margin-top: 15px;">
+        <a href="cicd_pipelines.html" class="nav-link">← Previous: CI/CD Pipelines</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="web_security.html" class="nav-link">Next: Web Security →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is Cloud Deployment?</h2>
+      <p>Cloud deployment involves hosting and running applications on cloud platforms that provide scalable infrastructure, managed services, and global distribution capabilities.</p>
+
+      <div class="cloud-providers">
+        <div class="provider-card">
+          <h4>🟠 AWS</h4>
+          <p><strong>Strengths:</strong> Comprehensive services, global presence</p>
+          <p><strong>Best for:</strong> Enterprise applications, complex architectures</p>
+        </div>
+        <div class="provider-card">
+          <h4>🔵 Azure</h4>
+          <p><strong>Strengths:</strong> Microsoft ecosystem integration</p>
+          <p><strong>Best for:</strong> Enterprise, .NET applications</p>
+        </div>
+        <div class="provider-card">
+          <h4>🔴 Google Cloud</h4>
+          <p><strong>Strengths:</strong> AI/ML services, Kubernetes</p>
+          <p><strong>Best for:</strong> Data analytics, modern applications</p>
+        </div>
+        <div class="provider-card">
+          <h4>⚡ Vercel</h4>
+          <p><strong>Strengths:</strong> Frontend optimization, serverless</p>
+          <p><strong>Best for:</strong> JAMstack, React/Next.js apps</p>
+        </div>
+      </div>
+
+      <h3>🟠 Amazon Web Services (AWS)</h3>
+      <p>AWS offers the most comprehensive cloud platform with over 200 services.</p>
+
+      <h4>Core AWS Services for Web Applications</h4>
+      <div class="code-block">
+<pre>EC2 (Elastic Compute Cloud):
+- Virtual servers in the cloud
+- Various instance types for different workloads
+- Auto Scaling Groups for elasticity
+
+S3 (Simple Storage Service):
+- Object storage for static files
+- Website hosting for static sites
+- CDN integration with CloudFront
+
+RDS (Relational Database Service):
+- Managed databases (PostgreSQL, MySQL, etc.)
+- Automatic backups and scaling
+- Multi-AZ deployment for high availability
+
+Lambda:
+- Serverless compute service
+- Event-driven execution
+- Pay per request pricing
+
+ELB (Elastic Load Balancer):
+- Distribute traffic across multiple instances
+- Application, Network, and Classic load balancers
+- Health checks and SSL termination</pre>
+      </div>
+
+      <h4>AWS Deployment Example</h4>
+      <div class="code-block">
+<pre># AWS CLI deployment script
+#!/bin/bash
+
+# Variables
+APP_NAME="my-web-app"
+REGION="us-east-1"
+KEY_NAME="my-key-pair"
+
+# Create S3 bucket for static files
+aws s3 mb s3://${APP_NAME}-static --region ${REGION}
+
+# Upload static files
+aws s3 sync ./build s3://${APP_NAME}-static --delete
+
+# Configure S3 for static website hosting
+aws s3 website s3://${APP_NAME}-static \
+  --index-document index.html \
+  --error-document error.html
+
+# Create security group
+aws ec2 create-security-group \
+  --group-name ${APP_NAME}-sg \
+  --description "Security group for ${APP_NAME}"
+
+# Allow HTTP and SSH traffic
+aws ec2 authorize-security-group-ingress \
+  --group-name ${APP_NAME}-sg \
+  --protocol tcp \
+  --port 80 \
+  --cidr 0.0.0.0/0
+
+aws ec2 authorize-security-group-ingress \
+  --group-name ${APP_NAME}-sg \
+  --protocol tcp \
+  --port 22 \
+  --cidr 0.0.0.0/0
+
+# Launch EC2 instance
+aws ec2 run-instances \
+  --image-id ami-0abcdef1234567890 \
+  --count 1 \
+  --instance-type t3.micro \
+  --key-name ${KEY_NAME} \
+  --security-groups ${APP_NAME}-sg \
+  --user-data file://user-data.sh</pre>
+      </div>
+
+      <h4>AWS User Data Script</h4>
+      <div class="code-block">
+<pre>#!/bin/bash
+# user-data.sh
+
+# Update system
+yum update -y
+
+# Install Node.js
+curl -fsSL https://rpm.nodesource.com/setup_16.x | bash -
+yum install -y nodejs
+
+# Install Docker
+amazon-linux-extras install docker
+service docker start
+usermod -a -G docker ec2-user
+
+# Install and start application
+cd /home/ec2-user
+git clone https://github.com/your-username/your-app.git
+cd your-app
+
+# Install dependencies
+npm ci --production
+
+# Create systemd service
+cat > /etc/systemd/system/myapp.service << EOF
+[Unit]
+Description=My Web Application
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/home/ec2-user/your-app
+ExecStart=/usr/bin/node server.js
+Restart=always
+Environment=NODE_ENV=production
+Environment=PORT=80
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Start service
+systemctl enable myapp
+systemctl start myapp</pre>
+      </div>
+
+      <h3>⚡ Vercel Deployment</h3>
+      <p>Vercel specializes in frontend deployments with excellent developer experience.</p>
+
+      <h4>Vercel Configuration</h4>
+      <div class="code-block">
+<pre># vercel.json
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "package.json",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/public/$1"
+    }
+  ],
+  "env": {
+    "NODE_ENV": "production"
+  },
+  "functions": {
+    "app/api/**/*.js": {
+      "maxDuration": 10
+    }
+  }
+}
+
+# Deploy commands
+npm install -g vercel
+vercel login
+vercel --prod
+
+# Environment variables
+vercel env add DATABASE_URL production
+vercel env add JWT_SECRET production</pre>
+      </div>
+
+      <h4>Next.js Deployment on Vercel</h4>
+      <div class="code-block">
+<pre># next.config.js
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  swcMinify: true,
+  images: {
+    domains: ['example.com'],
+  },
+  env: {
+    CUSTOM_KEY: process.env.CUSTOM_KEY,
+  },
+  async rewrites() {
+    return [
+      {
+        source: '/api/:path*',
+        destination: 'https://api.example.com/:path*',
+      },
+    ]
+  },
+}
+
+module.exports = nextConfig
+
+# package.json scripts
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  }
+}
+
+# Automatic deployment via Git
+git add .
+git commit -m "Deploy to production"
+git push origin main</pre>
+      </div>
+
+      <h3>🎨 Render Deployment</h3>
+      <p>Render provides simple cloud hosting with automatic deployments.</p>
+
+      <h4>Render Configuration</h4>
+      <div class="code-block">
+<pre># render.yaml
+services:
+  - type: web
+    name: my-web-app
+    env: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromService:
+          type: pserv
+          name: my-database
+          property: connectionString
+
+  - type: pserv
+    name: my-database
+    env: postgresql
+    plan: starter
+    databaseName: myapp
+    databaseUser: myuser
+
+  - type: redis
+    name: my-cache
+    plan: starter</pre>
+      </div>
+
+      <h4>Express.js on Render</h4>
+      <div class="code-block">
+<pre>// server.js
+const express = require('express');
+const path = require('path');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Serve static files
+app.use(express.static(path.join(__dirname, 'build')));
+
+// API routes
+app.use('/api', require('./routes/api'));
+
+// Serve React app
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'build', 'index.html'));
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+// package.json
+{
+  "name": "my-app",
+  "scripts": {
+    "start": "node server.js",
+    "build": "react-scripts build",
+    "dev": "react-scripts start"
+  },
+  "engines": {
+    "node": "16.x"
+  }
+}</pre>
+      </div>
+
+      <h3>🔵 Microsoft Azure</h3>
+      <p>Azure provides comprehensive cloud services with strong enterprise integration.</p>
+
+      <h4>Azure App Service Deployment</h4>
+      <div class="code-block">
+<pre># Azure CLI deployment
+az login
+
+# Create resource group
+az group create --name myapp-rg --location "East US"
+
+# Create App Service plan
+az appservice plan create \
+  --name myapp-plan \
+  --resource-group myapp-rg \
+  --sku B1 \
+  --is-linux
+
+# Create web app
+az webapp create \
+  --resource-group myapp-rg \
+  --plan myapp-plan \
+  --name myapp-webapp \
+  --runtime "NODE|16-lts"
+
+# Configure app settings
+az webapp config appsettings set \
+  --resource-group myapp-rg \
+  --name myapp-webapp \
+  --settings NODE_ENV=production DATABASE_URL=$DATABASE_URL
+
+# Deploy from GitHub
+az webapp deployment source config \
+  --resource-group myapp-rg \
+  --name myapp-webapp \
+  --repo-url https://github.com/your-username/your-app \
+  --branch main \
+  --manual-integration</pre>
+      </div>
+
+      <h3>🔴 Google Cloud Platform</h3>
+      <p>GCP offers modern cloud services with strong Kubernetes and AI/ML capabilities.</p>
+
+      <h4>Google App Engine Deployment</h4>
+      <div class="code-block">
+<pre># app.yaml
+runtime: nodejs16
+
+env_variables:
+  NODE_ENV: production
+  DATABASE_URL: postgresql://user:pass@host:port/db
+
+automatic_scaling:
+  min_instances: 1
+  max_instances: 10
+  target_cpu_utilization: 0.6
+
+# Deploy commands
+gcloud auth login
+gcloud config set project YOUR_PROJECT_ID
+gcloud app deploy
+
+# Cloud Run deployment
+# Dockerfile
+FROM node:16-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY . .
+EXPOSE 8080
+CMD ["npm", "start"]
+
+# Deploy to Cloud Run
+gcloud builds submit --tag gcr.io/PROJECT_ID/myapp
+gcloud run deploy --image gcr.io/PROJECT_ID/myapp --platform managed</pre>
+      </div>
+
+      <h3>🐳 Container Orchestration</h3>
+
+      <h4>Kubernetes Deployment</h4>
+      <div class="code-block">
+<pre># deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-deployment
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+      - name: myapp
+        image: myregistry/myapp:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: database-url
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-service
+spec:
+  selector:
+    app: myapp
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: LoadBalancer
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: myapp-ingress
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+  - hosts:
+    - myapp.com
+    secretName: myapp-tls
+  rules:
+  - host: myapp.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: myapp-service
+            port:
+              number: 80</pre>
+      </div>
+
+      <h3>🏗️ Infrastructure as Code</h3>
+
+      <h4>Terraform Example</h4>
+      <div class="code-block">
+<pre># main.tf
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 4.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.aws_region
+}
+
+# VPC
+resource "aws_vpc" "main" {
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_hostnames = true
+  enable_dns_support   = true
+
+  tags = {
+    Name = "${var.app_name}-vpc"
+  }
+}
+
+# Internet Gateway
+resource "aws_internet_gateway" "main" {
+  vpc_id = aws_vpc.main.id
+
+  tags = {
+    Name = "${var.app_name}-igw"
+  }
+}
+
+# Subnets
+resource "aws_subnet" "public" {
+  count             = 2
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = "10.0.${count.index + 1}.0/24"
+  availability_zone = data.aws_availability_zones.available.names[count.index]
+
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "${var.app_name}-public-${count.index + 1}"
+  }
+}
+
+# Security Group
+resource "aws_security_group" "web" {
+  name        = "${var.app_name}-web"
+  description = "Security group for web servers"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# Load Balancer
+resource "aws_lb" "main" {
+  name               = "${var.app_name}-alb"
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.web.id]
+  subnets            = aws_subnet.public[*].id
+}
+
+# ECS Cluster
+resource "aws_ecs_cluster" "main" {
+  name = var.app_name
+}
+
+# Variables
+variable "app_name" {
+  description = "Name of the application"
+  type        = string
+  default     = "myapp"
+}
+
+variable "aws_region" {
+  description = "AWS region"
+  type        = string
+  default     = "us-east-1"
+}</pre>
+      </div>
+
+      <h3>🔄 CI/CD Integration</h3>
+
+      <h4>GitHub Actions for Cloud Deployment</h4>
+      <div class="code-block">
+<pre># .github/workflows/deploy.yml
+name: Deploy to AWS
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+    
+    - name: Login to Amazon ECR
+      id: login-ecr
+      uses: aws-actions/amazon-ecr-login@v1
+    
+    - name: Build, tag, and push image to Amazon ECR
+      env:
+        ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        ECR_REPOSITORY: myapp
+        IMAGE_TAG: ${{ github.sha }}
+      run: |
+        docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+        docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+    
+    - name: Deploy to ECS
+      env:
+        ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        ECR_REPOSITORY: myapp
+        IMAGE_TAG: ${{ github.sha }}
+      run: |
+        aws ecs update-service \
+          --cluster myapp-cluster \
+          --service myapp-service \
+          --force-new-deployment</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 Cloud Provider Selection Tips:</strong>
+        <ul>
+          <li><strong>AWS:</strong> Most comprehensive, enterprise-ready, complex pricing</li>
+          <li><strong>Vercel:</strong> Best for frontend/JAMstack, simple pricing, great DX</li>
+          <li><strong>Render:</strong> Simple alternative to Heroku, good for full-stack apps</li>
+          <li><strong>Azure:</strong> Great for Microsoft-centric environments</li>
+          <li><strong>GCP:</strong> Strong in AI/ML and Kubernetes</li>
+        </ul>
+      </div>
+
+      <h3>💰 Cost Optimization</h3>
+
+      <h4>Cloud Cost Management</h4>
+      <div class="code-block">
+<pre># AWS cost optimization strategies
+
+# Use appropriate instance types
+t3.micro    # Development/testing
+t3.small    # Small applications
+t3.medium   # Medium applications
+c5.large    # CPU-intensive
+r5.large    # Memory-intensive
+
+# Auto Scaling configuration
+{
+  "AutoScalingGroupName": "myapp-asg",
+  "MinSize": 1,
+  "MaxSize": 10,
+  "DesiredCapacity": 2,
+  "TargetGroupARNs": ["arn:aws:elasticloadbalancing:..."],
+  "HealthCheckType": "ELB",
+  "HealthCheckGracePeriod": 300
+}
+
+# Scheduled scaling for predictable traffic
+aws autoscaling put-scheduled-update-group-action \
+  --auto-scaling-group-name myapp-asg \
+  --scheduled-action-name scale-up-workday \
+  --recurrence "0 8 * * MON-FRI" \
+  --desired-capacity 5
+
+# Use Spot Instances for non-critical workloads
+aws ec2 request-spot-instances \
+  --spot-price "0.05" \
+  --instance-count 2 \
+  --type "one-time" \
+  --launch-specification file://specification.json</pre>
+      </div>
+
+      <h3>📊 Monitoring and Logging</h3>
+
+      <h4>Application Monitoring</h4>
+      <div class="code-block">
+<pre># CloudWatch monitoring (AWS)
+aws logs create-log-group --log-group-name /aws/myapp
+
+# Application logging
+const winston = require('winston');
+const { CloudWatchLogs } = require('aws-sdk');
+
+const logger = winston.createLogger({
+  level: 'info',
+  format: winston.format.json(),
+  transports: [
+    new winston.transports.Console(),
+    new winston.transports.CloudWatchLogs({
+      logGroupName: '/aws/myapp',
+      logStreamName: `${process.env.NODE_ENV}-${new Date().toISOString().split('T')[0]}`,
+      awsConfig: {
+        region: 'us-east-1'
+      }
+    })
+  ]
+});
+
+# Health check endpoint
+app.get('/health', (req, res) => {
+  const healthcheck = {
+    uptime: process.uptime(),
+    message: 'OK',
+    timestamp: Date.now(),
+    environment: process.env.NODE_ENV
+  };
+  
+  try {
+    res.status(200).send(healthcheck);
+  } catch (error) {
+    healthcheck.message = error;
+    res.status(503).send(healthcheck);
+  }
+});</pre>
+      </div>
+
+      <h3>✅ Best Practices</h3>
+      <ul>
+        <li>Use Infrastructure as Code (Terraform, CloudFormation)</li>
+        <li>Implement proper monitoring and alerting</li>
+        <li>Use managed services when possible</li>
+        <li>Implement proper security (IAM, secrets management)</li>
+        <li>Plan for disaster recovery and backups</li>
+        <li>Monitor costs and optimize regularly</li>
+        <li>Use multiple availability zones for high availability</li>
+        <li>Implement proper CI/CD pipelines</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Deploy a full-stack application to at least two different cloud providers. Compare the deployment processes, costs, performance, and developer experience. Implement monitoring, logging, and automated deployments for both platforms.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://aws.amazon.com/getting-started/" target="_blank">AWS Getting Started</a></li>
+        <li><a href="https://vercel.com/docs" target="_blank">Vercel Documentation</a></li>
+        <li><a href="https://render.com/docs" target="_blank">Render Documentation</a></li>
+        <li><a href="https://docs.microsoft.com/en-us/azure/" target="_blank">Azure Documentation</a></li>
+        <li><a href="https://cloud.google.com/docs" target="_blank">Google Cloud Documentation</a></li>
+        <li><a href="https://www.terraform.io/docs" target="_blank">Terraform Documentation</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="web_security.html" class="btn btn-primary">Next: Learn Web Security →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

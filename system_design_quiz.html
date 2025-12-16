@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Design Quiz</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f9ff; }
+    .container { width: 80%; margin: auto; padding: 20px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .question { margin-bottom: 15px; background: #ffffff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .btn { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+    .btn:hover { background: #0056b3; }
+    .result { font-weight: bold; margin-top: 15px; padding: 15px; border-radius: 8px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .explanation { background: #e8f5e8; padding: 10px; border-radius: 5px; margin-top: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🏗️ System Design Quiz</h1>
+      <p>Test your knowledge of scalable system design concepts. Answer all 15 questions below:</p>
+      <div style="margin-top: 15px;">
+        <a href="scaling_performance.html" class="nav-link">← Previous: Scaling & Performance</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="system_design_overview.html" class="nav-link">Next: System Design Overview →</a>
+      </div>
+    </div>
+
+    <form id="quizForm">
+      <div class="question">
+        <p>1. What is the primary purpose of a Load Balancer in system design?</p>
+        <input type="radio" name="q1" value="A"> To store user data<br>
+        <input type="radio" name="q1" value="B"> To distribute incoming requests across multiple servers<br>
+        <input type="radio" name="q1" value="C"> To encrypt network traffic<br>
+        <input type="radio" name="q1" value="D"> To manage database connections<br>
+      </div>
+
+      <div class="question">
+        <p>2. Which caching strategy writes data to both cache and database simultaneously?</p>
+        <input type="radio" name="q2" value="A"> Cache-Aside<br>
+        <input type="radio" name="q2" value="B"> Write-Through<br>
+        <input type="radio" name="q2" value="C"> Write-Behind<br>
+        <input type="radio" name="q2" value="D"> Refresh-Ahead<br>
+      </div>
+
+      <div class="question">
+        <p>3. What does CAP theorem stand for?</p>
+        <input type="radio" name="q3" value="A"> Consistency, Availability, Partition tolerance<br>
+        <input type="radio" name="q3" value="B"> Cache, API, Performance<br>
+        <input type="radio" name="q3" value="C"> Client, Application, Protocol<br>
+        <input type="radio" name="q3" value="D"> Content, Access, Protocol<br>
+      </div>
+
+      <div class="question">
+        <p>4. In microservices architecture, what is the main benefit of using an API Gateway?</p>
+        <input type="radio" name="q4" value="A"> Faster database queries<br>
+        <input type="radio" name="q4" value="B"> Centralized request routing, authentication, and rate limiting<br>
+        <input type="radio" name="q4" value="C"> Reduced memory usage<br>
+        <input type="radio" name="q4" value="D"> Better user interface design<br>
+      </div>
+
+      <div class="question">
+        <p>5. What is the primary advantage of horizontal scaling over vertical scaling?</p>
+        <input type="radio" name="q5" value="A"> Lower hardware costs<br>
+        <input type="radio" name="q5" value="B"> Better performance per dollar and improved fault tolerance<br>
+        <input type="radio" name="q5" value="C"> Simpler deployment<br>
+        <input type="radio" name="q5" value="D"> Easier maintenance<br>
+      </div>
+
+      <div class="question">
+        <p>6. Which database scaling technique involves splitting data across multiple database instances?</p>
+        <input type="radio" name="q6" value="A"> Replication<br>
+        <input type="radio" name="q6" value="B"> Sharding<br>
+        <input type="radio" name="q6" value="C"> Indexing<br>
+        <input type="radio" name="q6" value="D"> Normalization<br>
+      </div>
+
+      <div class="question">
+        <p>7. What is the main purpose of a Message Queue in distributed systems?</p>
+        <input type="radio" name="q7" value="A"> To store user passwords securely<br>
+        <input type="radio" name="q7" value="B"> To decouple services and handle asynchronous communication<br>
+        <input type="radio" name="q7" value="C"> To improve database performance<br>
+        <input type="radio" name="q7" value="D"> To manage user sessions<br>
+      </div>
+
+      <div class="question">
+        <p>8. In consistent hashing, what happens when a node is added or removed?</p>
+        <input type="radio" name="q8" value="A"> All data needs to be redistributed<br>
+        <input type="radio" name="q8" value="B"> Only a minimal amount of data needs to be moved<br>
+        <input type="radio" name="q8" value="C"> The hash function changes completely<br>
+        <input type="radio" name="q8" value="D"> Data becomes permanently lost<br>
+      </div>
+
+      <div class="question">
+        <p>9. What is the primary benefit of using a CDN (Content Delivery Network)?</p>
+        <input type="radio" name="q9" value="A"> To store user data<br>
+        <input type="radio" name="q9" value="B"> To reduce latency by serving content from geographically distributed servers<br>
+        <input type="radio" name="q9" value="C"> To improve database performance<br>
+        <input type="radio" name="q9" value="D"> To handle user authentication<br>
+      </div>
+
+      <div class="question">
+        <p>10. Which design pattern is most suitable for handling high-traffic read operations?</p>
+        <input type="radio" name="q10" value="A"> Write-Through Cache<br>
+        <input type="radio" name="q10" value="B"> Read Replicas<br>
+        <input type="radio" name="q10" value="C"> Database Sharding<br>
+        <input type="radio" name="q10" value="D"> Message Queues<br>
+      </div>
+
+
+      <button type="button" class="btn" onclick="checkAnswers()">Submit Quiz</button>
+    </form>
+
+    <p class="result" id="result"></p>
+    
+    <div style="margin-top: 30px; text-align: center;">
+      <a href="system_design_overview.html" style="color: #007bff; text-decoration: none;">📖 View System Design Overview</a>
+    </div>
+  </div>
+
+  <script>
+    function checkAnswers() {
+      let score = 0;
+      const totalQuestions = Object.keys(answers).length;
+      
+      for (let q in answers) {
+        let selected = document.querySelector(`input[name=${q}]:checked`);
+        if (selected && selected.value === answers[q]) {
+          score++;
+        }
+      }
+      
+      const percentage = Math.round((score / totalQuestions) * 100);
+      let message = `You scored ${score} / ${totalQuestions} (${percentage}%)`;
+      
+      if (percentage >= 80) {
+        message += " 🎉 Excellent! You have a strong understanding of system design concepts!";
+      } else if (percentage >= 60) {
+        message += " 👍 Good job! Review the areas you missed and keep learning!";
+      } else {
+        message += " 📚 Keep studying! Review the system design topics and try again.";
+      }
+      
+      document.getElementById("result").innerHTML = message;
+      
+      // Scroll to result
+      document.getElementById("result").scrollIntoView({ behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>

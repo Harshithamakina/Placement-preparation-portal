@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chat Systems - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .rate-limit-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .pros, .cons { padding: 15px; border-radius: 8px; }
+    .pros { background: #d4edda; border-left: 4px solid #28a745; }
+    .cons { background: #f8d7da; border-left: 4px solid #dc3545; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>💬 Chat Systems</h1>
+      <p>Designing real-time, scalable messaging platforms</p>
+      <div style="margin-top: 15px;">
+        <a href="message_queues_streams.html" class="nav-link">← Previous: Message Queues & Streams</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="search_engines.html" class="nav-link">Next: Search Engines →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 Overview of Chat Systems</h2>
+      <p>Chat systems enable real-time communication between users or systems, often requiring low latency and high availability.</p>
+
+      <div class="algorithm-explanation">
+        <h4>📊 Key Features</h4>
+        <ul>
+          <li><strong>Real-Time Messaging:</strong> Instant delivery of messages</li>
+          <li><strong>Presence:</strong> Show online/offline status</li>
+          <li><strong>Message Persistence:</strong> Store chat history</li>
+          <li><strong>Scalability:</strong> Handle many concurrent users</li>
+        </ul>
+      </div>
+
+      <h3>🔧 Common Architecture</h3>
+      <p>Typically involves clients connected to message servers, using protocols such as WebSocket or MQTT.</p>
+
+      <div class="rate-limit-pattern">
+        <h4>Basic WebSocket Server Example</h4>
+        <div class="code-block">
+<pre>// Simple WebSocket server with Node.js
+const WebSocket = require('ws');
+const server = new WebSocket.Server({ port: 8080 });
+
+server.on('connection', ws => {
+  ws.on('message', message => {
+    // Broadcast to all connected clients
+    server.clients.forEach(client => {
+      if (client !== ws && client.readyState === WebSocket.OPEN) {
+        client.send(message);
+      }
+    });
+  });
+  ws.send('Welcome to the chat server!');
+});
+</pre>
+        </div>
+      </div>
+
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>✅ Pros of Chat Systems</h4>
+          <ul>
+            <li><strong>Low Latency:</strong> Real-time message delivery</li>
+            <li><strong>Interactive:</strong> Supports typing indicators and presence</li>
+            <li><strong>Persistent History:</strong> Enables message retrieval</li>
+            <li><strong>Rich Media Support:</strong> Text, images, and more</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>❌ Cons of Chat Systems</h4>
+          <ul>
+            <li><strong>Complexity:</strong> Requires scalable infrastructure</li>
+            <li><strong>Message Ordering:</strong> Handling out-of-order messages</li>
+            <li><strong>Scalability Challenges:</strong> Managing millions of users</li>
+            <li><strong>Security:</strong> Encryption and authentication needed</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices</h3>
+      <ul>
+        <li>Use WebSocket or similar protocols for real-time</li>
+        <li>Implement message queues for durability</li>
+        <li>Scale horizontally with load balancers</li>
+        <li>Ensure secure authentication and encryption</li>
+      </ul>
+
+      <h3>🎯 Practice Exercise</h3>
+      <p>Build a chat server that supports group chats, message history, and user presence.</p>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://socket.io/docs/" target="_blank">Socket.io Documentation</a></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API" target="_blank">MDN WebSocket API</a></li>
+        <li><a href="https://mqtt.org/" target="_blank">MQTT Protocol</a></li>
+        <li><a href="https://firebase.google.com/docs/firestore/solutions/realtime" target="_blank">Firebase Real-time Database</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="search_engines.html" class="btn btn-primary">Next: Search Engines</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

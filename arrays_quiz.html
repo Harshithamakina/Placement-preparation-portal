@@ -1,0 +1,146 @@
+<!DOCTYPE html> <html lang="en"> <head>   <meta charset="UTF-8" />   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>   <title>Array Quiz</title>   <style>     body { font-family: Arial, sans-serif; background: #f0f9ff; }     .container { width: 80%; margin: auto; padding: 20px; }     .header { text-align: center; margin-bottom: 20px; }     .question { margin-bottom: 15px; background: #ffffff; padding: 15px; border-radius: 8px; }     .btn { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }     .btn:hover { background: #0056b3; }     .result { font-weight: bold; margin-top: 15px; }   </style> </head> <body>   <div class="container">     <div class="header">       <h1>Array Data Structure Quiz</h1>       <p>Test your knowledge about arrays in data structures and algorithms. Answer all 10 questions below:</p>     </div>
+  <form id="quizForm">
+    <div class="question">
+      <p>1. What is the time complexity of accessing an element by index in an array?</p>
+      <input type="radio" name="q1" value="A"> O(1)<br>
+      <input type="radio" name="q1" value="B"> O(n)<br>
+      <input type="radio" name="q1" value="C"> O(log n)<br>
+      <input type="radio" name="q1" value="D"> O(n log n)<br>
+
+    </div>
+
+    <div class="question">
+      <p>2. Which of the following is a disadvantage of arrays?</p>
+      <input type="radio" name="q2" value="A"> Fixed size<br>
+      <input type="radio" name="q2" value="B"> Fast access<br>
+      <input type="radio" name="q2" value="C"> Easy to implement<br>
+      <input type="radio" name="q2" value="D"> Cache friendly<br>
+
+    </div>
+
+    <div class="question">
+      <p>3. What is the worst-case time complexity of inserting an element at the beginning of an array?</p>
+      <input type="radio" name="q3" value="A"> O(1)<br>
+      <input type="radio" name="q3" value="B"> O(n)<br>
+      <input type="radio" name="q3" value="C"> O(log n)<br>
+      <input type="radio" name="q3" value="D"> O(n log n)<br>
+
+    </div>
+
+    <div class="question">
+      <p>4. Which searching algorithm has O(log n) complexity on a sorted array?</p>
+      <input type="radio" name="q4" value="A"> Linear search<br>
+      <input type="radio" name="q4" value="B"> Binary search<br>
+      <input type="radio" name="q4" value="C"> Bubble sort<br>
+      <input type="radio" name="q4" value="D"> Quick sort<br>
+
+    </div>
+
+    <div class="question">
+      <p>5. How does a dynamic array differ from a static array?</p>
+      <input type="radio" name="q5" value="A"> Dynamic arrays have fixed size<br>
+      <input type="radio" name="q5" value="B"> Dynamic arrays can resize themselves<br>
+      <input type="radio" name="q5" value="C"> Static arrays can resize themselves<br>
+      <input type="radio" name="q5" value="D"> Static arrays are implemented as linked lists<br>
+
+    </div>
+
+    <div class="question">
+      <p>6. Which operation in arrays requires shifting elements?</p>
+      <input type="radio" name="q6" value="A"> Access<br>
+      <input type="radio" name="q6" value="B"> Insertion at end<br>
+      <input type="radio" name="q6" value="C"> Insertion at beginning<br>
+      <input type="radio" name="q6" value="D"> Searching<br>
+
+    </div>
+
+    <div class="question">
+      <p>7. What is the time complexity of deleting an element from the middle of an array?</p>
+      <input type="radio" name="q7" value="A"> O(1)<br>
+      <input type="radio" name="q7" value="B"> O(log n)<br>
+      <input type="radio" name="q7" value="C"> O(n)<br>
+      <input type="radio" name="q7" value="D"> O(n log n)<br>
+
+    </div>
+
+    <div class="question">
+      <p>8. What does zero-based indexing mean in arrays?</p>
+      <input type="radio" name="q8" value="A"> Indexing starts from zero<br>
+      <input type="radio" name="q8" value="B"> Indexing starts from one<br>
+      <input type="radio" name="q8" value="C"> Negative indices are allowed<br>
+      <input type="radio" name="q8" value="D"> Indexing is random<br>
+
+    </div>
+
+    <div class="question">
+      <p>9. Which of the following is NOT a typical operation on arrays?</p>
+      <input type="radio" name="q9" value="A"> Traversal<br>
+      <input type="radio" name="q9" value="B"> Insertion<br>
+      <input type="radio" name="q9" value="C"> Pop<br>
+      <input type="radio" name="q9" value="D"> Searching<br>
+
+    </div>
+
+    <div class="question">
+      <p>10. Which data structure provides efficient insertions and deletions at both ends, unlike arrays?</p>
+      <input type="radio" name="q10" value="A"> Linked List<br>
+      <input type="radio" name="q10" value="B"> Stack<br>
+      <input type="radio" name="q10" value="C"> Deque<br>
+      <input type="radio" name="q10" value="D"> Tree<br>
+
+    </div>
+
+    <button type="button" class="btn" onclick="checkAnswers()">Submit Quiz</button>
+  </form>
+
+  <p class="result" id="result"></p>
+
+</div>
+
+<script>
+  const answers = {
+    q1: "A",
+    q2: "A",
+    q3: "B",
+    q4: "B",
+    q5: "B",
+    q6: "C",
+    q7: "C",
+    q8: "A",
+    q9: "C",
+    q10: "C"
+  };
+
+  function checkAnswers() {
+    let score = 0;
+      const totalQuestions = Object.keys(answers).length;
+      
+      for (let q in answers) {
+        let selected = document.querySelector(`input[name=${q}]:checked`);
+        if (selected && selected.value === answers[q]) {
+          score++;
+        }
+      }
+      
+      const percentage = Math.round((score / totalQuestions) * 100);
+      let message = `You scored ${score} / ${totalQuestions} (${percentage}%)`;
+      
+      if (percentage >= 80) {
+        message += " 🎉 Excellent! You have a strong understanding of full stack concepts!";
+      } else if (percentage >= 60) {
+        message += " 👍 Good job! Review the areas you missed and keep learning!";
+      } else {
+        message += " 📚 Keep studying! Review the full stack topics and try again.";
+      }
+      
+      document.getElementById("result").innerHTML = message;
+      
+      // Scroll to result
+      document.getElementById("result").scrollIntoView({ behavior: 'smooth' });
+    }
+  </script>
+  <div style="margin-top: 40px; text-align: center;">
+        <a href="index.html" class="btn btn-primary">Back to Roadmap →</a>
+      </div>
+</body>
+</html>

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Docker Basics - Full Stack Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .docker-concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin: 20px 0; }
+    .concept-card { background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #007bff; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🐳 Docker Basics</h1>
+      <p>Master containerization with Docker fundamentals</p>
+      <div style="margin-top: 15px;">
+        <a href="databases.html" class="nav-link">← Previous: Databases</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="cicd_pipelines.html" class="nav-link">Next: CI/CD Pipelines →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is Docker?</h2>
+      <p><strong>Docker</strong> is a containerization platform that packages applications and their dependencies into lightweight, portable containers that can run consistently across different environments.</p>
+
+      <div class="docker-concepts">
+        <div class="concept-card">
+          <h4>📦 Container</h4>
+          <p>Lightweight, standalone package that includes everything needed to run an application</p>
+        </div>
+        <div class="concept-card">
+          <h4>🖼️ Image</h4>
+          <p>Read-only template used to create containers</p>
+        </div>
+        <div class="concept-card">
+          <h4>📋 Dockerfile</h4>
+          <p>Text file with instructions to build Docker images</p>
+        </div>
+        <div class="concept-card">
+          <h4>🏗️ Docker Hub</h4>
+          <p>Cloud-based registry for sharing Docker images</p>
+        </div>
+      </div>
+
+      <h3>🚀 Getting Started with Docker</h3>
+
+      <h4>Installation and Basic Commands</h4>
+      <div class="code-block">
+<pre># Check Docker installation
+docker --version
+docker info
+
+# Basic commands
+docker pull nginx               # Download image
+docker images                   # List local images
+docker ps                       # List running containers
+docker ps -a                    # List all containers
+docker stop container_name      # Stop container
+docker rm container_name        # Remove container
+docker rmi image_name           # Remove image</pre>
+      </div>
+
+      <h4>Running Your First Container</h4>
+      <div class="code-block">
+<pre># Run a simple container
+docker run hello-world
+
+# Run interactive container
+docker run -it ubuntu bash
+
+# Run container with port mapping
+docker run -p 8080:80 nginx
+
+# Run container in background (detached)
+docker run -d --name my-nginx -p 8080:80 nginx
+
+# Execute commands in running container
+docker exec -it my-nginx bash
+
+# View container logs
+docker logs my-nginx
+docker logs -f my-nginx  # Follow logs</pre>
+      </div>
+
+      <h3>📋 Creating Dockerfiles</h3>
+      <p>Dockerfiles define how to build custom Docker images with your application.</p>
+
+      <h4>Basic Dockerfile Structure</h4>
+      <div class="code-block">
+<pre># Use official Node.js runtime as base image
+FROM node:16-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm ci --only=production
+
+# Copy application code
+COPY . .
+
+# Expose port
+EXPOSE 3000
+
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S nextjs -u 1001
+USER nextjs
+
+# Define startup command
+CMD ["npm", "start"]</pre>
+      </div>
+
+      <h4>Multi-stage Build Example</h4>
+      <div class="code-block">
+<pre># Multi-stage build for optimized production image
+FROM node:16-alpine AS builder
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Production stage
+FROM node:16-alpine AS production
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production && npm cache clean --force
+
+# Copy built application from builder stage
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/public ./public
+
+EXPOSE 3000
+CMD ["npm", "start"]</pre>
+      </div>
+
+      <h4>Dockerfile for Different Languages</h4>
+      <div class="code-block">
+<pre># Python Flask Application
+FROM python:3.9-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 5000
+CMD ["python", "app.py"]
+
+# Java Spring Boot Application
+FROM openjdk:11-jre-slim
+
+WORKDIR /app
+
+COPY target/myapp.jar app.jar
+
+EXPOSE 8080
+CMD ["java", "-jar", "app.jar"]
+
+# Go Application
+FROM golang:1.19-alpine AS builder
+
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+RUN go build -o main .
+
+FROM alpine:latest
+RUN apk --no-cache add ca-certificates
+WORKDIR /root/
+
+COPY --from=builder /app/main .
+CMD ["./main"]</pre>
+      </div>
+
+      <h3>🏗️ Building and Managing Images</h3>
+
+      <h4>Building Images</h4>
+      <div class="code-block">
+<pre># Build image from Dockerfile
+docker build -t myapp:latest .
+
+# Build with different Dockerfile
+docker build -f Dockerfile.prod -t myapp:prod .
+
+# Build with build arguments
+docker build --build-arg NODE_ENV=production -t myapp:prod .
+
+# View build history
+docker history myapp:latest
+
+# Inspect image details
+docker inspect myapp:latest</pre>
+      </div>
+
+      <h4>Image Optimization</h4>
+      <div class="code-block">
+<pre># .dockerignore file
+node_modules
+npm-debug.log
+.git
+.gitignore
+README.md
+.env
+coverage
+.nyc_output
+
+# Best practices for smaller images
+FROM node:16-alpine  # Use Alpine Linux (smaller)
+
+# Combine RUN commands to reduce layers
+RUN apt-get update && \
+    apt-get install -y curl && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Use specific versions
+FROM node:16.14.2-alpine
+
+# Remove unnecessary files
+RUN npm ci --only=production && \
+    npm cache clean --force && \
+    rm -rf /tmp/*</pre>
+      </div>
+
+      <h3>🔗 Docker Networking</h3>
+
+      <h4>Container Communication</h4>
+      <div class="code-block">
+<pre># Create custom network
+docker network create mynetwork
+
+# List networks
+docker network ls
+
+# Run containers on same network
+docker run -d --name database --network mynetwork postgres:13
+docker run -d --name app --network mynetwork -p 3000:3000 myapp
+
+# Containers can communicate using container names as hostnames
+# In app container: connect to 'database:5432'
+
+# Inspect network
+docker network inspect mynetwork
+
+# Connect existing container to network
+docker network connect mynetwork existing-container</pre>
+      </div>
+
+      <h3>💾 Docker Volumes</h3>
+      <p>Volumes provide persistent data storage that survives container restarts.</p>
+
+      <h4>Types of Volumes</h4>
+      <div class="code-block">
+<pre># Named volumes (managed by Docker)
+docker volume create mydata
+docker run -v mydata:/data myapp
+
+# Bind mounts (host directory)
+docker run -v /host/path:/container/path myapp
+docker run -v $(pwd):/app myapp  # Mount current directory
+
+# Temporary volumes (tmpfs)
+docker run --tmpfs /tmp myapp
+
+# Volume management
+docker volume ls
+docker volume inspect mydata
+docker volume rm mydata
+
+# Backup volume
+docker run --rm -v mydata:/source -v $(pwd):/backup ubuntu tar czf /backup/backup.tar.gz -C /source .
+
+# Restore volume
+docker run --rm -v mydata:/target -v $(pwd):/backup ubuntu tar xzf /backup/backup.tar.gz -C /target</pre>
+      </div>
+
+      <h3>📝 Environment Variables and Configuration</h3>
+
+      <h4>Passing Environment Variables</h4>
+      <div class="code-block">
+<pre># Single environment variable
+docker run -e NODE_ENV=production myapp
+
+# Multiple environment variables
+docker run -e NODE_ENV=production -e PORT=3000 myapp
+
+# From file
+docker run --env-file .env myapp
+
+# .env file example
+NODE_ENV=production
+DATABASE_URL=postgresql://user:pass@localhost:5432/mydb
+JWT_SECRET=your-secret-key
+PORT=3000
+
+# In Dockerfile
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# Using ARG for build-time variables
+ARG NODE_VERSION=16
+FROM node:${NODE_VERSION}-alpine</pre>
+      </div>
+
+      <h3>🔧 Docker Compose</h3>
+      <p>Docker Compose manages multi-container applications with a single configuration file.</p>
+
+      <h4>Basic docker-compose.yml</h4>
+      <div class="code-block">
+<pre>version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://user:password@db:5432/myapp
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - db
+      - redis
+    networks:
+      - app-network
+
+  db:
+    image: postgres:13
+    environment:
+      POSTGRES_DB: myapp
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  redis:
+    image: redis:6-alpine
+    networks:
+      - app-network
+
+volumes:
+  postgres_data:
+
+networks:
+  app-network:
+    driver: bridge</pre>
+      </div>
+
+      <h4>Docker Compose Commands</h4>
+      <div class="code-block">
+<pre># Start services
+docker-compose up
+docker-compose up -d  # Background
+
+# Build and start
+docker-compose up --build
+
+# Stop services
+docker-compose down
+docker-compose down -v  # Remove volumes
+
+# View logs
+docker-compose logs
+docker-compose logs app  # Specific service
+
+# Execute commands
+docker-compose exec app bash
+docker-compose exec app npm test
+
+# Scale services
+docker-compose up --scale app=3
+
+# View status
+docker-compose ps</pre>
+      </div>
+
+      <h3>🔒 Security Best Practices</h3>
+
+      <h4>Container Security</h4>
+      <div class="code-block">
+<pre># Run as non-root user
+FROM node:16-alpine
+
+# Create user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nextjs -u 1001 -G nodejs
+
+# Change to non-root user
+USER nextjs
+
+# Use read-only filesystem
+docker run --read-only --tmpfs /tmp myapp
+
+# Limit resources
+docker run --memory=512m --cpus=1 myapp
+
+# Drop capabilities
+docker run --cap-drop=ALL --cap-add=NET_BIND_SERVICE myapp
+
+# Use secrets for sensitive data
+echo "my-secret" | docker secret create my_secret -
+docker service create --secret my_secret myapp</pre>
+      </div>
+
+      <h3>📊 Monitoring and Debugging</h3>
+
+      <h4>Container Monitoring</h4>
+      <div class="code-block">
+<pre># View resource usage
+docker stats
+docker stats container_name
+
+# Monitor specific metrics
+docker exec container_name ps aux
+docker exec container_name df -h
+docker exec container_name free -m
+
+# Health checks in Dockerfile
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:3000/health || exit 1
+
+# View health status
+docker ps
+docker inspect --format='{{.State.Health.Status}}' container_name</pre>
+      </div>
+
+      <h4>Debugging Containers</h4>
+      <div class="code-block">
+<pre># Debug failing container
+docker logs container_name
+docker logs --tail 50 container_name
+
+# Access shell in running container
+docker exec -it container_name sh
+
+# Run debug container with same image
+docker run -it --entrypoint sh image_name
+
+# Copy files from container
+docker cp container_name:/app/logs ./logs
+
+# Inspect container configuration
+docker inspect container_name</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 Docker Best Practices:</strong>
+        <ul>
+          <li>Use specific image tags, not 'latest'</li>
+          <li>Minimize image layers and size</li>
+          <li>Use .dockerignore to exclude unnecessary files</li>
+          <li>Run containers as non-root users</li>
+          <li>Implement health checks</li>
+          <li>Use multi-stage builds for production</li>
+        </ul>
+      </div>
+
+      <h3>🚀 Production Considerations</h3>
+
+      <h4>Production Dockerfile</h4>
+      <div class="code-block">
+<pre># Production-ready Node.js Dockerfile
+FROM node:16-alpine AS builder
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build && npm prune --production
+
+FROM node:16-alpine AS production
+
+# Install dumb-init for proper signal handling
+RUN apk add --no-cache dumb-init
+
+# Create user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nextjs -u 1001 -G nodejs
+
+WORKDIR /app
+
+# Copy production dependencies and built app
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/dist ./dist
+COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
+
+USER nextjs
+
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
+
+# Use dumb-init for proper signal handling
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "dist/server.js"]</pre>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li>Use official base images when possible</li>
+        <li>Keep images small and secure</li>
+        <li>Use multi-stage builds for production</li>
+        <li>Implement proper logging and monitoring</li>
+        <li>Use environment variables for configuration</li>
+        <li>Store persistent data in volumes</li>
+        <li>Network containers appropriately</li>
+        <li>Run as non-root users</li>
+        <li>Implement health checks</li>
+        <li>Use specific image tags</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Create a full-stack application with React frontend, Node.js backend, and PostgreSQL database. Use Docker Compose to orchestrate all services, including development and production configurations with proper networking, volumes, and environment management.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://docs.docker.com/" target="_blank">Docker Documentation</a></li>
+        <li><a href="https://hub.docker.com/" target="_blank">Docker Hub</a></li>
+        <li><a href="https://docs.docker.com/compose/" target="_blank">Docker Compose Documentation</a></li>
+        <li><a href="https://github.com/hadolint/hadolint" target="_blank">Hadolint - Dockerfile Linter</a></li>
+        <li><a href="https://www.docker.com/blog/" target="_blank">Docker Blog</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="cicd_pipelines.html" class="btn btn-primary">Next: Learn CI/CD Pipelines →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

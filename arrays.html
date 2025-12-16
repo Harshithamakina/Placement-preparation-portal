@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Arrays & Strings Overview - DSA Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin: 20px 0; }
+    .concept-card { background: #f8f9fa; padding: 20px; border-radius: 10px; border-left: 4px solid #007bff; }
+    .concept-card h3 { color: #2c3e50; margin-bottom: 15px; }
+    .concept-card p { margin-bottom: 15px; line-height: 1.6; }
+    .concept-card a { color: #007bff; text-decoration: none; font-weight: bold; }
+    .concept-card a:hover { text-decoration: underline; }
+    .overview-section { background: #e3f2fd; padding: 25px; border-radius: 10px; margin: 20px 0; }
+    .technique-list { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    .technique-list h4 { color: #2c3e50; margin-bottom: 15px; }
+    .technique-list ul { margin: 0; padding-left: 20px; }
+    .technique-list li { margin: 8px 0; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .btn { background: #007bff; color: white; padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; margin: 10px 5px; }
+    .btn:hover { background: #0056b3; }
+    .btn:disabled { background: #6c757d; cursor: not-allowed; }
+    .progress-section { background: #d4edda; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #28a745; }
+    .progress-bar { background: #e9ecef; height: 20px; border-radius: 10px; margin: 10px 0; overflow: hidden; }
+    .progress-fill { background: #28a745; height: 100%; transition: width 0.3s; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔹 Arrays & Strings Overview</h1>
+      <p>Master the fundamentals of arrays, strings, and related algorithms</p>
+      <div style="margin-top: 15px;">
+        <a href="index.html" class="nav-link">← Back to Roadmap</a>
+        <a href="array_basics.html" class="nav-link">Start Learning →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="overview-section">
+        <h2>🎯 Module Overview</h2>
+        <p>Arrays and strings are fundamental data structures in computer science. This module covers essential concepts, algorithms, and techniques for working with arrays and strings efficiently. You'll learn about basic operations, advanced algorithms, and optimization techniques that are crucial for coding interviews and real-world applications.</p>
+        
+        <div class="technique-list">
+          <h4>🔧 Key Techniques Covered</h4>
+          <ul>
+            <li><strong>Array Operations:</strong> Traversal, insertion, deletion, searching</li>
+            <li><strong>Two Pointer Technique:</strong> Efficiently solve problems involving pairs or subarrays</li>
+            <li><strong>Sliding Window:</strong> Optimize subarray and substring problems</li>
+            <li><strong>String Manipulation:</strong> Pattern matching, searching, transformation</li>
+            <li><strong>Advanced Algorithms:</strong> KMP, Rabin-Karp, Edit Distance</li>
+            <li><strong>Optimization Techniques:</strong> Time and space complexity analysis</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="progress-section">
+        <h3>📊 Learning Progress</h3>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+        </div>
+        <p id="progressText">Complete all topics to unlock the quiz</p>
+        <button class="btn" id="quizButton" onclick="goToQuiz()" disabled>Take Arrays & Strings Quiz</button>
+      </div>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <h3>🔹 Array Basics</h3>
+          <p>Learn the fundamental concepts of arrays, including declaration, initialization, and basic operations. Understand time and space complexity of array operations.</p>
+          <p><strong>Key Topics:</strong></p>
+          <ul>
+            <li>Array declaration and initialization</li>
+            <li>Traversal, insertion, and deletion</li>
+            <li>Linear and binary search</li>
+            <li>Time and space complexity</li>
+            <li>Dynamic arrays</li>
+          </ul>
+          <a href="array_basics.html">Start Learning →</a>
+        </div>
+
+        <div class="concept-card">
+          <h3>🔹 Two Pointer Technique</h3>
+          <p>Master the two pointer technique for efficiently solving problems involving pairs, triplets, and subarrays. Learn when and how to apply this powerful approach.</p>
+          <p><strong>Key Topics:</strong></p>
+          <ul>
+            <li>Opposite direction pointers</li>
+            <li>Same direction pointers</li>
+            <li>Three pointer problems</li>
+            <li>Partition problems</li>
+            <li>String problems</li>
+          </ul>
+          <a href="two_pointer.html">Start Learning →</a>
+        </div>
+
+        <div class="concept-card">
+          <h3>🔹 Sliding Window</h3>
+          <p>Learn the sliding window technique to optimize subarray and substring problems. Understand fixed-size and variable-size window patterns.</p>
+          <p><strong>Key Topics:</strong></p>
+          <ul>
+            <li>Fixed size window problems</li>
+            <li>Variable size window problems</li>
+            <li>Frequency-based problems</li>
+            <li>Anagram problems</li>
+            <li>Optimization techniques</li>
+          </ul>
+          <a href="sliding_window.html">Start Learning →</a>
+        </div>
+
+        <div class="concept-card">
+          <h3>🔹 String Manipulation</h3>
+          <p>Master string processing algorithms including pattern matching, searching, and transformation. Learn advanced algorithms like KMP and Rabin-Karp.</p>
+          <p><strong>Key Topics:</strong></p>
+          <ul>
+            <li>String reversal and palindrome</li>
+            <li>Pattern matching algorithms</li>
+            <li>String transformation</li>
+            <li>Advanced string algorithms</li>
+            <li>Edit distance and optimization</li>
+          </ul>
+          <a href="string_manipulation.html">Start Learning →</a>
+        </div>
+      </div>
+
+      <div class="overview-section">
+        <h2>🎯 Learning Objectives</h2>
+        <p>By the end of this module, you will be able to:</p>
+        <ul>
+          <li><strong>Understand Array Fundamentals:</strong> Know how arrays work, their operations, and complexity analysis</li>
+          <li><strong>Apply Two Pointer Technique:</strong> Solve problems involving pairs, triplets, and subarrays efficiently</li>
+          <li><strong>Use Sliding Window:</strong> Optimize subarray and substring problems with sliding window patterns</li>
+          <li><strong>Master String Algorithms:</strong> Implement pattern matching, searching, and transformation algorithms</li>
+          <li><strong>Analyze Complexity:</strong> Understand time and space complexity of different approaches</li>
+          <li><strong>Solve Real Problems:</strong> Apply learned techniques to solve coding interview problems</li>
+        </ul>
+      </div>
+
+      <div class="overview-section">
+        <h2>📚 Prerequisites</h2>
+        <p>Before starting this module, make sure you have:</p>
+        <ul>
+          <li><strong>Basic Programming Knowledge:</strong> Understanding of variables, loops, and functions</li>
+          <li><strong>Data Types:</strong> Familiarity with integers, strings, and arrays</li>
+          <li><strong>Basic Algorithms:</strong> Understanding of sorting and searching concepts</li>
+          <li><strong>Complexity Analysis:</strong> Basic knowledge of Big O notation</li>
+        </ul>
+      </div>
+
+      <div class="overview-section">
+        <h2>🚀 Getting Started</h2>
+        <p>Follow this recommended learning path:</p>
+        <ol>
+          <li><strong>Start with Array Basics:</strong> Build a solid foundation with array operations and complexity</li>
+          <li><strong>Learn Two Pointer Technique:</strong> Master this powerful approach for pair and subarray problems</li>
+          <li><strong>Practice Sliding Window:</strong> Apply sliding window to optimize subarray problems</li>
+          <li><strong>Master String Manipulation:</strong> Learn advanced string algorithms and pattern matching</li>
+          <li><strong>Take the Quiz:</strong> Test your knowledge with comprehensive quiz questions</li>
+        </ol>
+      </div>
+
+      <div class="overview-section">
+        <h2>💡 Tips for Success</h2>
+        <ul>
+          <li><strong>Practice Regularly:</strong> Solve problems daily to reinforce concepts</li>
+          <li><strong>Understand Patterns:</strong> Focus on recognizing when to use each technique</li>
+          <li><strong>Analyze Complexity:</strong> Always consider time and space complexity</li>
+          <li><strong>Handle Edge Cases:</strong> Pay attention to boundary conditions and special cases</li>
+          <li><strong>Code from Scratch:</strong> Implement algorithms without looking at solutions</li>
+          <li><strong>Review and Refactor:</strong> Continuously improve your solutions</li>
+        </ul>
+      </div>
+
+      <div style="text-align: center; margin: 40px 0;">
+        <a href="array_basics.html" class="btn">Start with Array Basics →</a>
+        <button class="btn" id="finalQuizButton" onclick="goToQuiz()" disabled>Take Final Quiz</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function updateProgress() {
+      const completedTopics = [
+        localStorage.getItem('array_basics_completed'),
+        localStorage.getItem('two_pointer_completed'),
+        localStorage.getItem('sliding_window_completed'),
+        localStorage.getItem('string_manipulation_completed')
+      ];
+      
+      const completedCount = completedTopics.filter(topic => topic === 'true').length;
+      const totalTopics = 4;
+      const progressPercentage = (completedCount / totalTopics) * 100;
+      
+      document.getElementById('progressBar').style.width = progressPercentage + '%';
+      document.getElementById('progressText').textContent = 
+        `Progress: ${completedCount}/${totalTopics} topics completed (${Math.round(progressPercentage)}%)`;
+      
+      if (completedCount === totalTopics) {
+        document.getElementById('quizButton').disabled = false;
+        document.getElementById('finalQuizButton').disabled = false;
+        document.getElementById('progressText').textContent = 
+          '🎉 All topics completed! You can now take the quiz.';
+      }
+    }
+
+    function goToQuiz() {
+      const completedTopics = [
+        localStorage.getItem('array_basics_completed'),
+        localStorage.getItem('two_pointer_completed'),
+        localStorage.getItem('sliding_window_completed'),
+        localStorage.getItem('string_manipulation_completed')
+      ];
+      
+      const completedCount = completedTopics.filter(topic => topic === 'true').length;
+      
+      if (completedCount === 4) {
+        window.location.href = 'arrays_quiz.html';
+      } else {
+        alert('Please complete all topics before taking the quiz.');
+      }
+    }
+
+    // Update progress on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      updateProgress();
+      
+      // Check for completion markers from individual pages
+      const pages = ['array_basics', 'two_pointer', 'sliding_window', 'string_manipulation'];
+      pages.forEach(page => {
+        if (localStorage.getItem('c1') === 'done' || 
+            localStorage.getItem('c2') === 'done' || 
+            localStorage.getItem('c3') === 'done' || 
+            localStorage.getItem('c4') === 'done') {
+          localStorage.setItem(page + '_completed', 'true');
+        }
+      });
+      
+      updateProgress();
+    });
+  </script>
+</body>
+</html>

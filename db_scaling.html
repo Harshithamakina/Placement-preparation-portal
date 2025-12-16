@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Database Scaling - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .strategy-card { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .scaling-method { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📈 Database Scaling</h1>
+      <p>Master sharding, replication, and indexing strategies</p>
+      <div style="margin-top: 15px;">
+        <a href="sql_vs_nosql.html" class="nav-link">← Previous: SQL vs NoSQL</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="redis_cdn.html" class="nav-link">Next: Redis & CDN →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is Database Scaling?</h2>
+      <p>Database scaling involves increasing the capacity of a database system to handle more load, larger datasets, and more concurrent users. It's essential for building systems that can grow with user demand.</p>
+
+      <div class="comparison-grid">
+        <div class="scaling-method">
+          <h4>📈 Vertical Scaling (Scale Up)</h4>
+          <ul>
+            <li>Add more power to existing machine</li>
+            <li>Increase CPU, RAM, or storage</li>
+            <li>Easier to implement</li>
+            <li>Limited by hardware constraints</li>
+            <li>Single point of failure</li>
+          </ul>
+        </div>
+        <div class="scaling-method">
+          <h4>📊 Horizontal Scaling (Scale Out)</h4>
+          <ul>
+            <li>Add more machines to the pool</li>
+            <li>Distribute load across multiple servers</li>
+            <li>Complex to implement</li>
+            <li>Theoretically unlimited scaling</li>
+            <li>Better fault tolerance</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>🔄 Database Replication</h3>
+      <p>Replication creates copies of data across multiple database servers to improve availability, fault tolerance, and read performance.</p>
+
+      <h4>Master-Slave Replication</h4>
+      <div class="strategy-card">
+        <h5>How it Works:</h5>
+        <ul>
+          <li>One master server handles all writes</li>
+          <li>Multiple slave servers replicate data from master</li>
+          <li>Slaves handle read operations</li>
+          <li>Asynchronous or synchronous replication</li>
+        </ul>
+      </div>
+
+      <div class="code-block">
+<pre># MySQL Master-Slave Setup
+
+# Master Configuration (my.cnf)
+[mysqld]
+server-id = 1
+log-bin = mysql-bin
+binlog-format = ROW
+max_binlog_size = 100M
+expire_logs_days = 7
+
+# Create replication user on master
+CREATE USER 'replicator'@'%' IDENTIFIED BY 'password';
+GRANT REPLICATION SLAVE ON *.* TO 'replicator'@'%';
+FLUSH PRIVILEGES;
+
+# Get master status
+SHOW MASTER STATUS;
+# Note: File and Position values
+
+# Slave Configuration (my.cnf)
+[mysqld]
+server-id = 2
+relay-log = relay-log
+read-only = 1
+
+# Configure slave
+CHANGE MASTER TO
+  MASTER_HOST='master-server-ip',
+  MASTER_USER='replicator',
+  MASTER_PASSWORD='password',
+  MASTER_LOG_FILE='mysql-bin.000001',
+  MASTER_LOG_POS=154;
+
+START SLAVE;
+SHOW SLAVE STATUS\G</pre>
+      </div>
+
+      <h4>Master-Master Replication</h4>
+      <div class="strategy-card">
+        <h5>Characteristics:</h5>
+        <ul>
+          <li>Multiple masters can accept writes</li>
+          <li>Each master replicates to others</li>
+          <li>Requires conflict resolution</li>
+          <li>Higher complexity but better availability</li>
+        </ul>
+      </div>
+
+      <div class="code-block">
+<pre># PostgreSQL Logical Replication Example
+
+# On Publisher (Master 1)
+CREATE PUBLICATION my_publication FOR ALL TABLES;
+
+# On Subscriber (Master 2)
+CREATE SUBSCRIPTION my_subscription
+CONNECTION 'host=master1 port=5432 user=replicator dbname=mydb'
+PUBLICATION my_publication;
+
+# Monitor replication
+SELECT * FROM pg_stat_replication;
+SELECT * FROM pg_stat_subscription;</pre>
+      </div>
+
+      <h3>🔀 Database Sharding</h3>
+      <p>Sharding distributes data across multiple database servers, with each shard containing a subset of the total data.</p>
+
+      <h4>Sharding Strategies</h4>
+
+      <div class="strategy-card">
+        <h5>📊 Horizontal Sharding (Range-based)</h5>
+        <p>Data divided based on ranges of a key value.</p>
+        <div class="code-block">
+<pre># Example: User data sharded by user ID ranges
+Shard 1: user_id 1-1000000
+Shard 2: user_id 1000001-2000000
+Shard 3: user_id 2000001-3000000
+
+# Routing logic
+def get_shard(user_id):
+    if user_id <= 1000000:
+        return "shard1"
+    elif user_id <= 2000000:
+        return "shard2"
+    else:
+        return "shard3"</pre>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <h5>🔑 Hash-based Sharding</h5>
+        <p>Data distributed using hash function on key value.</p>
+        <div class="code-block">
+<pre># Hash-based sharding implementation
+import hashlib
+
+def get_shard(key, num_shards):
+    hash_value = int(hashlib.md5(str(key).encode()).hexdigest(), 16)
+    return f"shard_{hash_value % num_shards}"
+
+# Example usage
+user_id = 12345
+shard = get_shard(user_id, 4)  # Returns shard_0, shard_1, shard_2, or shard_3
+
+# More consistent hashing for better distribution
+class ConsistentHash:
+    def __init__(self, nodes):
+        self.nodes = nodes
+        self.ring = {}
+        self.sorted_keys = []
+        
+        for node in nodes:
+            self.add_node(node)
+    
+    def add_node(self, node):
+        for i in range(3):  # Virtual nodes
+            key = self.hash(f"{node}:{i}")
+            self.ring[key] = node
+            self.sorted_keys.append(key)
+        self.sorted_keys.sort()
+    
+    def get_node(self, key):
+        if not self.ring:
+            return None
+        
+        hash_key = self.hash(key)
+        for node_key in self.sorted_keys:
+            if hash_key <= node_key:
+                return self.ring[node_key]
+        return self.ring[self.sorted_keys[0]]
+    
+    def hash(self, key):
+        return int(hashlib.md5(str(key).encode()).hexdigest(), 16)</pre>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <h5>📍 Directory-based Sharding</h5>
+        <p>Lookup service maintains mapping of data to shards.</p>
+        <div class="code-block">
+<pre># Directory-based sharding
+class ShardDirectory:
+    def __init__(self):
+        self.directory = {}
+        self.shards = {
+            "shard_1": "db1.example.com",
+            "shard_2": "db2.example.com", 
+            "shard_3": "db3.example.com"
+        }
+    
+    def register_key(self, key, shard_id):
+        self.directory[key] = shard_id
+    
+    def get_shard(self, key):
+        shard_id = self.directory.get(key)
+        if shard_id:
+            return self.shards[shard_id]
+        return None
+    
+    def migrate_key(self, key, new_shard_id):
+        old_shard_id = self.directory.get(key)
+        if old_shard_id:
+            # Move data from old shard to new shard
+            self.directory[key] = new_shard_id
+            return True
+        return False</pre>
+        </div>
+      </div>
+
+      <h4>Sharding Implementation Example</h4>
+      <div class="code-block">
+<pre># Node.js sharding implementation
+class DatabaseSharding {
+    constructor(shards) {
+        this.shards = shards;
+        this.shardCount = shards.length;
+    }
+    
+    getShardKey(key) {
+        // Simple hash-based sharding
+        const hash = this.simpleHash(key);
+        return hash % this.shardCount;
+    }
+    
+    simpleHash(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            const char = str.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash; // Convert to 32-bit integer
+        }
+        return Math.abs(hash);
+    }
+    
+    async query(key, sql, params) {
+        const shardIndex = this.getShardKey(key);
+        const shard = this.shards[shardIndex];
+        
+        try {
+            return await shard.query(sql, params);
+        } catch (error) {
+            console.error(`Query failed on shard ${shardIndex}:`, error);
+            throw error;
+        }
+    }
+    
+    async insert(key, table, data) {
+        const shardIndex = this.getShardKey(key);
+        const shard = this.shards[shardIndex];
+        
+        const columns = Object.keys(data).join(', ');
+        const placeholders = Object.keys(data).map(() => '?').join(', ');
+        const values = Object.values(data);
+        
+        const sql = `INSERT INTO ${table} (${columns}) VALUES (${placeholders})`;
+        
+        return await shard.query(sql, values);
+    }
+    
+    async findById(id, table) {
+        const shardIndex = this.getShardKey(id.toString());
+        const shard = this.shards[shardIndex];
+        
+        const sql = `SELECT * FROM ${table} WHERE id = ?`;
+        const result = await shard.query(sql, [id]);
+        
+        return result[0];
+    }
+    
+    // Cross-shard operations (expensive!)
+    async findAll(table, condition = '') {
+        const promises = this.shards.map(async (shard, index) => {
+            try {
+                const sql = `SELECT * FROM ${table} ${condition}`;
+                return await shard.query(sql);
+            } catch (error) {
+                console.error(`Query failed on shard ${index}:`, error);
+                return [];
+            }
+        });
+        
+        const results = await Promise.all(promises);
+        return results.flat();
+    }
+}</pre>
+      </div>
+
+      <h3>📊 Database Indexing Strategies</h3>
+      <p>Indexes improve query performance by creating efficient data structures for fast lookups.</p>
+
+      <h4>Index Types and Usage</h4>
+      <div class="code-block">
+<pre>-- B-Tree Indexes (most common)
+CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_orders_user_date ON orders(user_id, created_at);
+
+-- Partial Indexes (PostgreSQL)
+CREATE INDEX idx_active_users ON users(email) WHERE active = true;
+
+-- Functional Indexes
+CREATE INDEX idx_users_lower_email ON users(LOWER(email));
+
+-- Covering Indexes
+CREATE INDEX idx_users_cover ON users(email) INCLUDE (name, created_at);
+
+-- Full-text Search Indexes
+CREATE INDEX idx_posts_fulltext ON posts USING gin(to_tsvector('english', title || ' ' || content));
+
+-- Hash Indexes (for equality comparisons)
+CREATE INDEX idx_users_hash_id ON users USING HASH(user_id);
+
+-- GiST/GIN Indexes for complex data types
+CREATE INDEX idx_posts_tags ON posts USING gin(tags);
+CREATE INDEX idx_locations ON locations USING gist(coordinates);</pre>
+      </div>
+
+      <h4>Index Optimization Strategies</h4>
+      <div class="code-block">
+<pre># MongoDB Indexing Examples
+
+# Compound index for multiple fields
+db.users.createIndex({ "email": 1, "status": 1, "created_at": -1 });
+
+# Text index for search
+db.posts.createIndex({ "title": "text", "content": "text" });
+
+# Geospatial index
+db.locations.createIndex({ "coordinates": "2dsphere" });
+
+# Sparse index (only for documents with the field)
+db.users.createIndex({ "phone": 1 }, { sparse: true });
+
+# TTL index for automatic expiration
+db.sessions.createIndex({ "createdAt": 1 }, { expireAfterSeconds: 3600 });
+
+# Analyze index usage
+db.users.find({ email: "test@example.com" }).explain("executionStats");
+
+# Index management
+db.users.getIndexes();
+db.users.dropIndex("idx_users_email");
+db.users.reIndex(); // Rebuild all indexes</pre>
+      </div>
+
+      <h3>🔧 Read Replicas and Load Distribution</h3>
+
+      <h4>Read Replica Architecture</h4>
+      <div class="code-block">
+<pre># Database connection management with read replicas
+class DatabaseManager {
+    constructor() {
+        this.master = new DatabaseConnection(process.env.DB_MASTER_URL);
+        this.readReplicas = [
+            new DatabaseConnection(process.env.DB_REPLICA_1_URL),
+            new DatabaseConnection(process.env.DB_REPLICA_2_URL),
+            new DatabaseConnection(process.env.DB_REPLICA_3_URL)
+        ];
+        this.currentReplicaIndex = 0;
+    }
+    
+    // Write operations go to master
+    async write(query, params) {
+        return await this.master.query(query, params);
+    }
+    
+    // Read operations use round-robin on replicas
+    async read(query, params) {
+        const replica = this.getNextReplica();
+        
+        try {
+            return await replica.query(query, params);
+        } catch (error) {
+            // Fallback to master if replica fails
+            console.warn('Replica failed, falling back to master:', error);
+            return await this.master.query(query, params);
+        }
+    }
+    
+    getNextReplica() {
+        const replica = this.readReplicas[this.currentReplicaIndex];
+        this.currentReplicaIndex = (this.currentReplicaIndex + 1) % this.readReplicas.length;
+        return replica;
+    }
+    
+    // Health check for replicas
+    async checkReplicaHealth() {
+        for (let i = 0; i < this.readReplicas.length; i++) {
+            try {
+                await this.readReplicas[i].query('SELECT 1');
+                console.log(`Replica ${i} is healthy`);
+            } catch (error) {
+                console.error(`Replica ${i} is unhealthy:`, error);
+            }
+        }
+    }
+}</pre>
+      </div>
+
+      <h3>📈 Performance Monitoring and Optimization</h3>
+
+      <h4>Query Performance Analysis</h4>
+      <div class="code-block">
+<pre>-- PostgreSQL performance monitoring
+-- Slow query analysis
+SELECT query, calls, total_time, mean_time, max_time
+FROM pg_stat_statements 
+ORDER BY total_time DESC 
+LIMIT 10;
+
+-- Index usage statistics
+SELECT schemaname, tablename, indexname, idx_scan, idx_tup_read, idx_tup_fetch
+FROM pg_stat_user_indexes 
+ORDER BY idx_scan DESC;
+
+-- Table statistics
+SELECT schemaname, tablename, n_tup_ins, n_tup_upd, n_tup_del, n_live_tup, n_dead_tup
+FROM pg_stat_user_tables 
+ORDER BY n_live_tup DESC;
+
+-- Connection monitoring
+SELECT state, count(*) 
+FROM pg_stat_activity 
+GROUP BY state;
+
+-- MySQL performance monitoring
+-- Enable slow query log
+SET GLOBAL slow_query_log = 'ON';
+SET GLOBAL long_query_time = 2;
+SET GLOBAL slow_query_log_file = '/var/log/mysql/slow.log';
+
+-- Analyze queries
+SHOW PROCESSLIST;
+EXPLAIN ANALYZE SELECT * FROM users WHERE email = 'user@example.com';
+
+-- Index statistics
+SELECT TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, CARDINALITY
+FROM INFORMATION_SCHEMA.STATISTICS 
+WHERE TABLE_SCHEMA = 'your_database'
+ORDER BY CARDINALITY DESC;</pre>
+      </div>
+
+      <h4>Automated Scaling Solutions</h4>
+      <div class="code-block">
+<pre># AWS RDS Auto Scaling Example
+import boto3
+
+class RDSAutoScaler:
+    def __init__(self):
+        self.rds = boto3.client('rds')
+        self.cloudwatch = boto3.client('cloudwatch')
+    
+    def check_cpu_utilization(self, db_instance_id):
+        response = self.cloudwatch.get_metric_statistics(
+            Namespace='AWS/RDS',
+            MetricName='CPUUtilization',
+            Dimensions=[
+                {
+                    'Name': 'DBInstanceIdentifier',
+                    'Value': db_instance_id
+                }
+            ],
+            StartTime=datetime.utcnow() - timedelta(minutes=10),
+            EndTime=datetime.utcnow(),
+            Period=300,
+            Statistics=['Average']
+        )
+        
+        if response['Datapoints']:
+            latest_cpu = response['Datapoints'][-1]['Average']
+            return latest_cpu
+        return 0
+    
+    def scale_read_replica(self, master_instance_id):
+        cpu_utilization = self.check_cpu_utilization(master_instance_id)
+        
+        if cpu_utilization > 80:
+            # Create new read replica
+            self.rds.create_db_instance_read_replica(
+                DBInstanceIdentifier=f"{master_instance_id}-replica-{int(time.time())}",
+                SourceDBInstanceIdentifier=master_instance_id,
+                DBInstanceClass='db.t3.medium'
+            )
+            print("Created new read replica due to high CPU usage")
+        
+        elif cpu_utilization < 20:
+            # Consider removing excess replicas
+            replicas = self.get_read_replicas(master_instance_id)
+            if len(replicas) > 1:
+                # Remove oldest replica
+                self.rds.delete_db_instance(
+                    DBInstanceIdentifier=replicas[0],
+                    SkipFinalSnapshot=True
+                )
+                print("Removed read replica due to low CPU usage")</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 Scaling Strategy Decision Matrix:</strong>
+        <ul>
+          <li><strong>Read-heavy workload:</strong> Read replicas + caching</li>
+          <li><strong>Write-heavy workload:</strong> Sharding + write optimization</li>
+          <li><strong>Mixed workload:</strong> Combination of replication and sharding</li>
+          <li><strong>Geographic distribution:</strong> Regional replicas + CDN</li>
+          <li><strong>High availability:</strong> Multi-master + failover automation</li>
+        </ul>
+      </div>
+
+      <h3>🚨 Challenges and Solutions</h3>
+
+      <h4>Data Consistency in Distributed Systems</h4>
+      <div class="strategy-card">
+        <h5>Challenges:</h5>
+        <ul>
+          <li>Replication lag between master and slaves</li>
+          <li>Split-brain scenarios in multi-master setup</li>
+          <li>Cross-shard transactions complexity</li>
+          <li>Data hotspots in sharded systems</li>
+        </ul>
+        
+        <h5>Solutions:</h5>
+        <ul>
+          <li>Implement read-after-write consistency</li>
+          <li>Use distributed transaction protocols (2PC, Saga)</li>
+          <li>Monitor and redistribute hot shards</li>
+          <li>Implement circuit breakers for fault tolerance</li>
+        </ul>
+      </div>
+
+      <h4>Resharding Strategy</h4>
+      <div class="code-block">
+<pre># Resharding implementation
+class ReshardingManager:
+    def __init__(self, old_shards, new_shards):
+        self.old_shards = old_shards
+        self.new_shards = new_shards
+        self.old_shard_count = len(old_shards)
+        self.new_shard_count = len(new_shards)
+    
+    def calculate_new_shard(self, key):
+        # Use consistent hashing for smooth resharding
+        hash_value = self.hash(key)
+        return hash_value % self.new_shard_count
+    
+    def migrate_data(self, table_name):
+        for old_shard_index, old_shard in enumerate(self.old_shards):
+            # Get all data from old shard
+            data = old_shard.query(f"SELECT * FROM {table_name}")
+            
+            for row in data:
+                key = row['id']  # Assuming 'id' is the sharding key
+                new_shard_index = self.calculate_new_shard(key)
+                new_shard = self.new_shards[new_shard_index]
+                
+                # Insert into new shard
+                columns = ', '.join(row.keys())
+                placeholders = ', '.join(['?' for _ in row.values()])
+                sql = f"INSERT INTO {table_name} ({columns}) VALUES ({placeholders})"
+                
+                new_shard.query(sql, list(row.values()))
+            
+            print(f"Migrated data from old shard {old_shard_index}")
+    
+    def verify_migration(self, table_name):
+        # Verify data integrity after migration
+        old_count = sum(
+            shard.query(f"SELECT COUNT(*) FROM {table_name}")[0]['count']
+            for shard in self.old_shards
+        )
+        
+        new_count = sum(
+            shard.query(f"SELECT COUNT(*) FROM {table_name}")[0]['count']
+            for shard in self.new_shards
+        )
+        
+        return old_count == new_count</pre>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Start Simple:</strong> Begin with vertical scaling and replication</li>
+        <li><strong>Monitor First:</strong> Identify bottlenecks before scaling</li>
+        <li><strong>Plan Sharding:</strong> Design schema with sharding in mind</li>
+        <li><strong>Index Wisely:</strong> Create indexes based on query patterns</li>
+        <li><strong>Test Thoroughly:</strong> Validate scaling solutions under load</li>
+        <li><strong>Automate Operations:</strong> Use automation for scaling decisions</li>
+        <li><strong>Plan for Failure:</strong> Design resilient, fault-tolerant systems</li>
+        <li><strong>Document Strategy:</strong> Maintain clear scaling procedures</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Design a database scaling strategy for a social media platform with 10 million users. Consider read/write patterns, geographic distribution, and growth projections. Implement sharding for user data and posts, with read replicas for timeline generation.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://aws.amazon.com/rds/" target="_blank">AWS RDS Documentation</a></li>
+        <li><a href="https://dev.mysql.com/doc/refman/8.0/en/replication.html" target="_blank">MySQL Replication</a></li>
+        <li><a href="https://www.postgresql.org/docs/current/high-availability.html" target="_blank">PostgreSQL High Availability</a></li>
+        <li><a href="https://docs.mongodb.com/manual/sharding/" target="_blank">MongoDB Sharding</a></li>
+        <li><a href="https://redis.io/topics/cluster-tutorial" target="_blank">Redis Cluster</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="redis_cdn.html" class="btn btn-primary">Next: Learn Redis & CDN →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

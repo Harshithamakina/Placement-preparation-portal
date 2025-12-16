@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Authentication Systems - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .auth-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #007bff; }
+    .security-feature { background: #d4edda; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    .security-risk { background: #f8d7da; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    .flow-diagram { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; text-align: center; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .comparison-table { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔐 Authentication Systems</h1>
+      <p>Secure user identity verification and access control</p>
+      <div style="margin-top: 15px;">
+        <a href="rate_limiting.html" class="nav-link">← Previous: Rate Limiting</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="url_shorteners.html" class="nav-link">Next: URL Shorteners →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 Authentication Overview</h2>
+      <p>Authentication is the process of verifying the identity of a user, device, or system. It's a critical component of system security that ensures only authorized users can access protected resources.</p>
+
+      <div class="flow-diagram">
+        <h4>📊 Authentication Flow</h4>
+        <p><strong>User</strong> → <strong>Credentials</strong> → <strong>Verification</strong> → <strong>Token</strong> → <strong>Access</strong></p>
+        <p>Authentication establishes trust and enables secure access to resources</p>
+      </div>
+
+      <h3>🔑 Authentication Methods</h3>
+      <p>Different authentication methods provide varying levels of security and user experience.</p>
+
+      <div class="auth-pattern">
+        <h4>Password-based Authentication</h4>
+        <div class="code-block">
+<pre>// Password Authentication Service
+const bcrypt = require('bcrypt');
+const crypto = require('crypto');
+
+class PasswordAuthService {
+    constructor() {
+        this.saltRounds = 12;
+    }
+    
+    async hashPassword(password) {
+        return await bcrypt.hash(password, this.saltRounds);
+    }
+    
+    async verifyPassword(password, hashedPassword) {
+        return await bcrypt.compare(password, hashedPassword);
+    }
+    
+    async authenticate(email, password) {
+        try {
+            // Get user from database
+            const user = await this.getUserByEmail(email);
+            if (!user) {
+                throw new Error('Invalid credentials');
+            }
+            
+            // Verify password
+            const isValidPassword = await this.verifyPassword(password, user.password);
+            if (!isValidPassword) {
+                throw new Error('Invalid credentials');
+            }
+            
+            // Check if account is locked
+            if (user.isLocked) {
+                throw new Error('Account is locked');
+            }
+            
+            // Update last login
+            await this.updateLastLogin(user.id);
+            
+            return {
+                user: {
+                    id: user.id,
+                    email: user.email,
+                    name: user.name,
+                    role: user.role
+                },
+                success: true
+            };
+        } catch (error) {
+            // Log failed attempt
+            await this.logFailedAttempt(email);
+            throw error;
+        }
+    }
+    
+    async register(email, password, userData) {
+        // Validate password strength
+        const passwordValidation = this.validatePassword(password);
+        if (!passwordValidation.isValid) {
+            throw new Error(`Password validation failed: ${passwordValidation.errors.join(', ')}`);
+        }
+        
+        // Check if user already exists
+        const existingUser = await this.getUserByEmail(email);
+        if (existingUser) {
+            throw new Error('User already exists');
+        }
+        
+        // Hash password
+        const hashedPassword = await this.hashPassword(password);
+        
+        // Create user
+        const user = await this.createUser({
+            email,
+            password: hashedPassword,
+            ...userData
+        });
+        
+        return {
+            user: {
+                id: user.id,
+                email: user.email,
+                name: user.name
+            },
+            success: true
+        };
+    }
+    
+    validatePassword(password) {
+        const errors = [];
+        
+        if (password.length < 8) {
+            errors.push('Password must be at least 8 characters long');
+        }
+        
+        if (!/[A-Z]/.test(password)) {
+            errors.push('Password must contain at least one uppercase letter');
+        }
+        
+        if (!/[a-z]/.test(password)) {
+            errors.push('Password must contain at least one lowercase letter');
+        }
+        
+        if (!/\d/.test(password)) {
+            errors.push('Password must contain at least one number');
+        }
+        
+        if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+            errors.push('Password must contain at least one special character');
+        }
+        
+        return {
+            isValid: errors.length === 0,
+            errors
+        };
+    }
+    
+    async logFailedAttempt(email) {
+        // Implement failed attempt logging
+        console.log(`Failed login attempt for: ${email}`);
+    }
+    
+    async updateLastLogin(userId) {
+        // Update last login timestamp
+        console.log(`Updated last login for user: ${userId}`);
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🎫 JWT (JSON Web Token) Authentication</h3>
+      <p>JWT is a stateless authentication method that uses digitally signed tokens to verify user identity.</p>
+
+      <div class="auth-pattern">
+        <h4>JWT Authentication Service</h4>
+        <div class="code-block">
+<pre>// JWT Authentication Service
+const jwt = require('jsonwebtoken');
+
+class JWTAuthService {
+    constructor(secretKey, options = {}) {
+        this.secretKey = secretKey;
+        this.options = {
+            expiresIn: '24h',
+            issuer: 'my-app',
+            audience: 'my-app-users',
+            ...options
+        };
+        this.refreshTokens = new Map(); // In production, use Redis
+    }
+    
+    async generateToken(user) {
+        const payload = {
+            userId: user.id,
+            email: user.email,
+            role: user.role,
+            permissions: user.permissions || [],
+            iat: Math.floor(Date.now() / 1000)
+        };
+        
+        return jwt.sign(payload, this.secretKey, {
+            expiresIn: this.options.expiresIn,
+            issuer: this.options.issuer,
+            audience: this.options.audience
+        });
+    }
+    
+    async generateRefreshToken(user) {
+        const refreshToken = crypto.randomBytes(32).toString('hex');
+        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
+        
+        this.refreshTokens.set(refreshToken, {
+            userId: user.id,
+            expiresAt: expiresAt
+        });
+        
+        return refreshToken;
+    }
+    
+    async verifyToken(token) {
+        try {
+            const decoded = jwt.verify(token, this.secretKey, {
+                issuer: this.options.issuer,
+                audience: this.options.audience
+            });
+            return decoded;
+        } catch (error) {
+            if (error.name === 'TokenExpiredError') {
+                throw new Error('Token has expired');
+            } else if (error.name === 'JsonWebTokenError') {
+                throw new Error('Invalid token');
+            } else {
+                throw new Error('Token verification failed');
+            }
+        }
+    }
+    
+    async refreshAccessToken(refreshToken) {
+        const tokenData = this.refreshTokens.get(refreshToken);
+        
+        if (!tokenData) {
+            throw new Error('Invalid refresh token');
+        }
+        
+        if (new Date() > tokenData.expiresAt) {
+            this.refreshTokens.delete(refreshToken);
+            throw new Error('Refresh token has expired');
+        }
+        
+        // Get user data
+        const user = await this.getUserById(tokenData.userId);
+        if (!user) {
+            throw new Error('User not found');
+        }
+        
+        // Generate new access token
+        const newAccessToken = await this.generateToken(user);
+        
+        return {
+            accessToken: newAccessToken,
+            refreshToken: refreshToken // Keep the same refresh token
+        };
+    }
+    
+    async revokeRefreshToken(refreshToken) {
+        this.refreshTokens.delete(refreshToken);
+    }
+    
+    async authenticate(email, password) {
+        // Verify credentials (using password service)
+        const authResult = await this.passwordAuth.authenticate(email, password);
+        
+        if (!authResult.success) {
+            throw new Error('Authentication failed');
+        }
+        
+        // Generate tokens
+        const accessToken = await this.generateToken(authResult.user);
+        const refreshToken = await this.generateRefreshToken(authResult.user);
+        
+        return {
+            user: authResult.user,
+            accessToken,
+            refreshToken,
+            expiresIn: this.options.expiresIn
+        };
+    }
+}
+
+// JWT Middleware
+class JWTMiddleware {
+    constructor(authService) {
+        this.authService = authService;
+    }
+    
+    authenticate() {
+        return async (req, res, next) => {
+            try {
+                const authHeader = req.headers.authorization;
+                if (!authHeader || !authHeader.startsWith('Bearer ')) {
+                    return res.status(401).json({ error: 'No token provided' });
+                }
+                
+                const token = authHeader.substring(7);
+                const decoded = await this.authService.verifyToken(token);
+                
+                req.user = decoded;
+                next();
+            } catch (error) {
+                res.status(401).json({ error: error.message });
+            }
+        };
+    }
+    
+    authorize(requiredPermissions = []) {
+        return (req, res, next) => {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Authentication required' });
+            }
+            
+            const userPermissions = req.user.permissions || [];
+            const hasPermission = requiredPermissions.every(permission => 
+                userPermissions.includes(permission)
+            );
+            
+            if (!hasPermission) {
+                return res.status(403).json({ error: 'Insufficient permissions' });
+            }
+            
+            next();
+        };
+    }
+    
+    requireRole(requiredRole) {
+        return (req, res, next) => {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Authentication required' });
+            }
+            
+            if (req.user.role !== requiredRole) {
+                return res.status(403).json({ error: 'Insufficient role' });
+            }
+            
+            next();
+        };
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🔐 OAuth 2.0 Authentication</h3>
+      <p>OAuth 2.0 is an authorization framework that enables third-party applications to obtain limited access to user accounts.</p>
+
+      <div class="auth-pattern">
+        <h4>OAuth 2.0 Authorization Server</h4>
+        <div class="code-block">
+<pre>// OAuth 2.0 Authorization Server
+class OAuth2Server {
+    constructor() {
+        this.clients = new Map();
+        this.authorizationCodes = new Map();
+        this.accessTokens = new Map();
+        this.refreshTokens = new Map();
+        this.scopes = ['read', 'write', 'admin'];
+    }
+    
+    registerClient(clientInfo) {
+        const client = {
+            id: clientInfo.clientId,
+            secret: clientInfo.clientSecret,
+            redirectUris: clientInfo.redirectUris,
+            scopes: clientInfo.scopes || ['read'],
+            grants: clientInfo.grants || ['authorization_code', 'refresh_token'],
+            name: clientInfo.name,
+            description: clientInfo.description
+        };
+        
+        this.clients.set(client.id, client);
+        return client;
+    }
+    
+    // Authorization Code Flow
+    async authorize(clientId, userId, scopes, redirectUri) {
+        const client = this.clients.get(clientId);
+        if (!client) {
+            throw new Error('Invalid client');
+        }
+        
+        if (!client.redirectUris.includes(redirectUri)) {
+            throw new Error('Invalid redirect URI');
+        }
+        
+        // Validate scopes
+        const validScopes = scopes.filter(scope => this.scopes.includes(scope));
+        if (validScopes.length === 0) {
+            throw new Error('No valid scopes provided');
+        }
+        
+        // Generate authorization code
+        const authCode = this.generateCode();
+        this.authorizationCodes.set(authCode, {
+            clientId,
+            userId,
+            scopes: validScopes,
+            redirectUri,
+            expiresAt: Date.now() + 600000 // 10 minutes
+        });
+        
+        return {
+            code: authCode,
+            state: 'optional-state-parameter'
+        };
+    }
+    
+    async exchangeCodeForToken(code, clientId, clientSecret, redirectUri) {
+        const authCodeData = this.authorizationCodes.get(code);
+        if (!authCodeData) {
+            throw new Error('Invalid authorization code');
+        }
+        
+        if (authCodeData.clientId !== clientId) {
+            throw new Error('Invalid client');
+        }
+        
+        if (authCodeData.redirectUri !== redirectUri) {
+            throw new Error('Invalid redirect URI');
+        }
+        
+        if (Date.now() > authCodeData.expiresAt) {
+            this.authorizationCodes.delete(code);
+            throw new Error('Authorization code expired');
+        }
+        
+        // Verify client secret
+        const client = this.clients.get(clientId);
+        if (!client || client.secret !== clientSecret) {
+            throw new Error('Invalid client credentials');
+        }
+        
+        // Remove used authorization code
+        this.authorizationCodes.delete(code);
+        
+        // Generate tokens
+        const accessToken = this.generateToken();
+        const refreshToken = this.generateToken();
+        
+        this.accessTokens.set(accessToken, {
+            clientId,
+            userId: authCodeData.userId,
+            scopes: authCodeData.scopes,
+            expiresAt: Date.now() + 3600000 // 1 hour
+        });
+        
+        this.refreshTokens.set(refreshToken, {
+            clientId,
+            userId: authCodeData.userId,
+            scopes: authCodeData.scopes,
+            expiresAt: Date.now() + 2592000000 // 30 days
+        });
+        
+        return {
+            access_token: accessToken,
+            token_type: 'Bearer',
+            expires_in: 3600,
+            refresh_token: refreshToken,
+            scope: authCodeData.scopes.join(' ')
+        };
+    }
+    
+    async refreshAccessToken(refreshToken, clientId, clientSecret) {
+        const refreshTokenData = this.refreshTokens.get(refreshToken);
+        if (!refreshTokenData) {
+            throw new Error('Invalid refresh token');
+        }
+        
+        if (refreshTokenData.clientId !== clientId) {
+            throw new Error('Invalid client');
+        }
+        
+        if (Date.now() > refreshTokenData.expiresAt) {
+            this.refreshTokens.delete(refreshToken);
+            throw new Error('Refresh token expired');
+        }
+        
+        // Verify client secret
+        const client = this.clients.get(clientId);
+        if (!client || client.secret !== clientSecret) {
+            throw new Error('Invalid client credentials');
+        }
+        
+        // Generate new access token
+        const newAccessToken = this.generateToken();
+        this.accessTokens.set(newAccessToken, {
+            clientId,
+            userId: refreshTokenData.userId,
+            scopes: refreshTokenData.scopes,
+            expiresAt: Date.now() + 3600000 // 1 hour
+        });
+        
+        return {
+            access_token: newAccessToken,
+            token_type: 'Bearer',
+            expires_in: 3600,
+            scope: refreshTokenData.scopes.join(' ')
+        };
+    }
+    
+    async validateToken(token) {
+        const tokenData = this.accessTokens.get(token);
+        if (!tokenData) {
+            throw new Error('Invalid token');
+        }
+        
+        if (Date.now() > tokenData.expiresAt) {
+            this.accessTokens.delete(token);
+            throw new Error('Token expired');
+        }
+        
+        return tokenData;
+    }
+    
+    generateCode() {
+        return crypto.randomBytes(16).toString('hex');
+    }
+    
+    generateToken() {
+        return crypto.randomBytes(32).toString('hex');
+    }
+}
+
+// OAuth 2.0 Middleware
+class OAuth2Middleware {
+    constructor(oauthServer) {
+        this.oauthServer = oauthServer;
+    }
+    
+    authenticate() {
+        return async (req, res, next) => {
+            try {
+                const authHeader = req.headers.authorization;
+                if (!authHeader || !authHeader.startsWith('Bearer ')) {
+                    return res.status(401).json({ error: 'No token provided' });
+                }
+                
+                const token = authHeader.substring(7);
+                const tokenData = await this.oauthServer.validateToken(token);
+                
+                req.user = {
+                    id: tokenData.userId,
+                    clientId: tokenData.clientId,
+                    scopes: tokenData.scopes
+                };
+                
+                next();
+            } catch (error) {
+                res.status(401).json({ error: error.message });
+            }
+        };
+    }
+    
+    requireScope(requiredScope) {
+        return (req, res, next) => {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Authentication required' });
+            }
+            
+            if (!req.user.scopes.includes(requiredScope)) {
+                return res.status(403).json({ error: 'Insufficient scope' });
+            }
+            
+            next();
+        };
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🔒 Multi-Factor Authentication (MFA)</h3>
+      <p>MFA adds an extra layer of security by requiring multiple forms of verification.</p>
+
+      <div class="auth-pattern">
+        <h4>MFA Implementation</h4>
+        <div class="code-block">
+<pre>// Multi-Factor Authentication Service
+const speakeasy = require('speakeasy');
+const QRCode = require('qrcode');
+
+class MFAService {
+    constructor() {
+        this.tempSecrets = new Map(); // Store temporary secrets during setup
+    }
+    
+    // Generate TOTP secret for user
+    generateSecret(userId, userEmail) {
+        const secret = speakeasy.generateSecret({
+            name: `MyApp (${userEmail})`,
+            issuer: 'MyApp',
+            length: 32
+        });
+        
+        // Store temporarily for verification
+        this.tempSecrets.set(userId, secret.base32);
+        
+        return {
+            secret: secret.base32,
+            qrCodeUrl: secret.otpauth_url
+        };
+    }
+    
+    // Generate QR code for TOTP setup
+    async generateQRCode(secret) {
+        try {
+            const qrCodeUrl = await QRCode.toDataURL(secret);
+            return qrCodeUrl;
+        } catch (error) {
+            throw new Error('Failed to generate QR code');
+        }
+    }
+    
+    // Verify TOTP token
+    verifyTOTP(token, secret) {
+        return speakeasy.totp.verify({
+            secret: secret,
+            encoding: 'base32',
+            token: token,
+            window: 2 // Allow 2 time steps (60 seconds) of tolerance
+        });
+    }
+    
+    // Enable MFA for user
+    async enableMFA(userId, token) {
+        const tempSecret = this.tempSecrets.get(userId);
+        if (!tempSecret) {
+            throw new Error('No pending MFA setup found');
+        }
+        
+        // Verify the token
+        const isValid = this.verifyTOTP(token, tempSecret);
+        if (!isValid) {
+            throw new Error('Invalid verification code');
+        }
+        
+        // Store the secret permanently
+        await this.storeMFASecret(userId, tempSecret);
+        
+        // Clean up temporary secret
+        this.tempSecrets.delete(userId);
+        
+        return { success: true };
+    }
+    
+    // Authenticate with MFA
+    async authenticateWithMFA(userId, password, mfaToken) {
+        // First, verify password
+        const passwordAuth = await this.passwordAuth.authenticate(userId, password);
+        if (!passwordAuth.success) {
+            throw new Error('Invalid password');
+        }
+        
+        // Get user's MFA secret
+        const mfaSecret = await this.getMFASecret(userId);
+        if (!mfaSecret) {
+            throw new Error('MFA not enabled for this user');
+        }
+        
+        // Verify MFA token
+        const isMFAValid = this.verifyTOTP(mfaToken, mfaSecret);
+        if (!isMFAValid) {
+            throw new Error('Invalid MFA code');
+        }
+        
+        return {
+            user: passwordAuth.user,
+            success: true
+        };
+    }
+    
+    // SMS-based MFA
+    async sendSMS(userId, phoneNumber) {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        
+        // Store code temporarily (expires in 5 minutes)
+        this.smsCodes.set(userId, {
+            code: code,
+            expiresAt: Date.now() + 300000
+        });
+        
+        // Send SMS (implement with your SMS provider)
+        await this.sendSMSMessage(phoneNumber, `Your verification code is: ${code}`);
+        
+        return { success: true };
+    }
+    
+    async verifySMSCode(userId, code) {
+        const storedCode = this.smsCodes.get(userId);
+        if (!storedCode) {
+            throw new Error('No SMS code found');
+        }
+        
+        if (Date.now() > storedCode.expiresAt) {
+            this.smsCodes.delete(userId);
+            throw new Error('SMS code expired');
+        }
+        
+        if (storedCode.code !== code) {
+            throw new Error('Invalid SMS code');
+        }
+        
+        // Clean up used code
+        this.smsCodes.delete(userId);
+        
+        return { success: true };
+    }
+    
+    // Email-based MFA
+    async sendEmailCode(userId, email) {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        
+        // Store code temporarily
+        this.emailCodes.set(userId, {
+            code: code,
+            expiresAt: Date.now() + 300000
+        });
+        
+        // Send email (implement with your email provider)
+        await this.sendEmail(email, 'Verification Code', `Your verification code is: ${code}`);
+        
+        return { success: true };
+    }
+    
+    async verifyEmailCode(userId, code) {
+        const storedCode = this.emailCodes.get(userId);
+        if (!storedCode) {
+            throw new Error('No email code found');
+        }
+        
+        if (Date.now() > storedCode.expiresAt) {
+            this.emailCodes.delete(userId);
+            throw new Error('Email code expired');
+        }
+        
+        if (storedCode.code !== code) {
+            throw new Error('Invalid email code');
+        }
+        
+        // Clean up used code
+        this.emailCodes.delete(userId);
+        
+        return { success: true };
+    }
+    
+    // Backup codes
+    async generateBackupCodes(userId) {
+        const codes = [];
+        for (let i = 0; i < 10; i++) {
+            codes.push(crypto.randomBytes(4).toString('hex').toUpperCase());
+        }
+        
+        // Store hashed backup codes
+        const hashedCodes = await Promise.all(
+            codes.map(code => bcrypt.hash(code, 10))
+        );
+        
+        await this.storeBackupCodes(userId, hashedCodes);
+        
+        return codes;
+    }
+    
+    async verifyBackupCode(userId, code) {
+        const storedCodes = await this.getBackupCodes(userId);
+        if (!storedCodes || storedCodes.length === 0) {
+            throw new Error('No backup codes available');
+        }
+        
+        for (let i = 0; i < storedCodes.length; i++) {
+            const isValid = await bcrypt.compare(code, storedCodes[i]);
+            if (isValid) {
+                // Remove used backup code
+                storedCodes.splice(i, 1);
+                await this.updateBackupCodes(userId, storedCodes);
+                return { success: true };
+            }
+        }
+        
+        throw new Error('Invalid backup code');
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>📊 Authentication Method Comparison</h3>
+
+      <div class="comparison-table">
+        <h4>Authentication Methods Comparison</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f8f9fa;">
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Method</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Security</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">User Experience</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Implementation</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Use Case</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Password</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Low-Medium</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Excellent</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Simple</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Basic applications</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>JWT</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Medium</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Good</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Medium</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Stateless APIs</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>OAuth 2.0</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">High</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Good</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Complex</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Third-party integration</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>MFA</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Very High</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Medium</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Complex</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">High-security applications</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>🛡️ Security Best Practices</h3>
+
+      <div class="security-feature">
+        <h4>✅ Security Best Practices</h4>
+        <ul>
+          <li><strong>Password Hashing:</strong> Use bcrypt, scrypt, or Argon2 for password hashing</li>
+          <li><strong>HTTPS Only:</strong> Always use HTTPS in production</li>
+          <li><strong>Token Expiration:</strong> Set appropriate expiration times for tokens</li>
+          <li><strong>Rate Limiting:</strong> Implement rate limiting on authentication endpoints</li>
+          <li><strong>Account Lockout:</strong> Lock accounts after failed attempts</li>
+          <li><strong>Session Management:</strong> Implement proper session invalidation</li>
+          <li><strong>Audit Logging:</strong> Log all authentication events</li>
+        </ul>
+      </div>
+
+      <div class="security-risk">
+        <h4>❌ Security Risks to Avoid</h4>
+        <ul>
+          <li><strong>Plain Text Passwords:</strong> Never store passwords in plain text</li>
+          <li><strong>Weak Hashing:</strong> Avoid MD5, SHA1 for password hashing</li>
+          <li><strong>Long-lived Tokens:</strong> Don't use tokens that never expire</li>
+          <li><strong>Insecure Storage:</strong> Don't store sensitive data in localStorage</li>
+          <li><strong>Missing Validation:</strong> Always validate and sanitize inputs</li>
+          <li><strong>Information Disclosure:</strong> Don't reveal if user exists in error messages</li>
+        </ul>
+      </div>
+
+      <h3>🔧 Express.js Authentication Middleware</h3>
+
+      <div class="auth-pattern">
+        <h4>Complete Authentication Middleware</h4>
+        <div class="code-block">
+<pre>// Complete Authentication System
+const express = require('express');
+const app = express();
+
+class AuthenticationSystem {
+    constructor() {
+        this.passwordAuth = new PasswordAuthService();
+        this.jwtAuth = new JWTAuthService(process.env.JWT_SECRET);
+        this.oauth2Server = new OAuth2Server();
+        this.mfaService = new MFAService();
+        this.setupRoutes();
+    }
+    
+    setupRoutes() {
+        // Password authentication
+        app.post('/auth/login', this.login.bind(this));
+        app.post('/auth/register', this.register.bind(this));
+        app.post('/auth/logout', this.logout.bind(this));
+        
+        // JWT authentication
+        app.post('/auth/refresh', this.refreshToken.bind(this));
+        
+        // OAuth 2.0
+        app.get('/oauth/authorize', this.authorize.bind(this));
+        app.post('/oauth/token', this.token.bind(this));
+        
+        // MFA
+        app.post('/auth/mfa/setup', this.setupMFA.bind(this));
+        app.post('/auth/mfa/verify', this.verifyMFA.bind(this));
+        app.post('/auth/mfa/backup-codes', this.generateBackupCodes.bind(this));
+        
+        // Password reset
+        app.post('/auth/forgot-password', this.forgotPassword.bind(this));
+        app.post('/auth/reset-password', this.resetPassword.bind(this));
+    }
+    
+    async login(req, res) {
+        try {
+            const { email, password, mfaToken } = req.body;
+            
+            // Check if MFA is enabled
+            const mfaSecret = await this.mfaService.getMFASecret(email);
+            
+            if (mfaSecret) {
+                // MFA required
+                if (!mfaToken) {
+                    return res.status(400).json({ 
+                        error: 'MFA token required',
+                        mfaRequired: true 
+                    });
+                }
+                
+                const authResult = await this.mfaService.authenticateWithMFA(
+                    email, password, mfaToken
+                );
+                
+                if (!authResult.success) {
+                    return res.status(401).json({ error: 'Authentication failed' });
+                }
+            } else {
+                // Regular password authentication
+                const authResult = await this.passwordAuth.authenticate(email, password);
+                if (!authResult.success) {
+                    return res.status(401).json({ error: 'Authentication failed' });
+                }
+            }
+            
+            // Generate JWT tokens
+            const tokens = await this.jwtAuth.authenticate(email, password);
+            
+            res.json({
+                user: tokens.user,
+                accessToken: tokens.accessToken,
+                refreshToken: tokens.refreshToken,
+                expiresIn: tokens.expiresIn
+            });
+        } catch (error) {
+            res.status(401).json({ error: error.message });
+        }
+    }
+    
+    async register(req, res) {
+        try {
+            const { email, password, name } = req.body;
+            
+            const result = await this.passwordAuth.register(email, password, { name });
+            
+            res.status(201).json({
+                user: result.user,
+                message: 'User registered successfully'
+            });
+        } catch (error) {
+            res.status(400).json({ error: error.message });
+        }
+    }
+    
+    async refreshToken(req, res) {
+        try {
+            const { refreshToken } = req.body;
+            
+            const tokens = await this.jwtAuth.refreshAccessToken(refreshToken);
+            
+            res.json(tokens);
+        } catch (error) {
+            res.status(401).json({ error: error.message });
+        }
+    }
+    
+    async setupMFA(req, res) {
+        try {
+            const { userId } = req.user; // From JWT middleware
+            
+            const secret = this.mfaService.generateSecret(userId, req.user.email);
+            const qrCode = await this.mfaService.generateQRCode(secret.qrCodeUrl);
+            
+            res.json({
+                secret: secret.secret,
+                qrCode: qrCode
+            });
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
+    }
+    
+    async verifyMFA(req, res) {
+        try {
+            const { userId } = req.user;
+            const { token } = req.body;
+            
+            await this.mfaService.enableMFA(userId, token);
+            
+            res.json({ message: 'MFA enabled successfully' });
+        } catch (error) {
+            res.status(400).json({ error: error.message });
+        }
+    }
+    
+    async forgotPassword(req, res) {
+        try {
+            const { email } = req.body;
+            
+            // Generate reset token
+            const resetToken = crypto.randomBytes(32).toString('hex');
+            const expiresAt = new Date(Date.now() + 3600000); // 1 hour
+            
+            // Store reset token
+            await this.storeResetToken(email, resetToken, expiresAt);
+            
+            // Send reset email
+            await this.sendPasswordResetEmail(email, resetToken);
+            
+            res.json({ message: 'Password reset email sent' });
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
+    }
+    
+    async resetPassword(req, res) {
+        try {
+            const { token, newPassword } = req.body;
+            
+            // Verify reset token
+            const tokenData = await this.verifyResetToken(token);
+            if (!tokenData) {
+                return res.status(400).json({ error: 'Invalid or expired reset token' });
+            }
+            
+            // Update password
+            await this.passwordAuth.updatePassword(tokenData.email, newPassword);
+            
+            // Invalidate reset token
+            await this.invalidateResetToken(token);
+            
+            res.json({ message: 'Password reset successfully' });
+        } catch (error) {
+            res.status(400).json({ error: error.message });
+        }
+    }
+}
+
+// Usage
+const authSystem = new AuthenticationSystem();
+
+// Protected routes
+app.get('/api/profile', 
+    authSystem.jwtAuth.authenticate(),
+    (req, res) => {
+        res.json({ user: req.user });
+    }
+);
+
+app.get('/api/admin/users',
+    authSystem.jwtAuth.authenticate(),
+    authSystem.jwtAuth.requireRole('admin'),
+    (req, res) => {
+        // Admin-only route
+        res.json({ users: [] });
+    }
+);</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Strong Password Policies:</strong> Enforce complex password requirements</li>
+        <li><strong>Secure Token Storage:</strong> Use httpOnly cookies for sensitive tokens</li>
+        <li><strong>Token Rotation:</strong> Implement refresh token rotation</li>
+        <li><strong>Multi-Factor Authentication:</strong> Enable MFA for high-privilege accounts</li>
+        <li><strong>Session Management:</strong> Implement proper session invalidation</li>
+        <li><strong>Audit Logging:</strong> Log all authentication and authorization events</li>
+        <li><strong>Rate Limiting:</strong> Protect authentication endpoints from abuse</li>
+        <li><strong>Security Headers:</strong> Use security headers like HSTS, CSP</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Implement a complete authentication system with password authentication, JWT tokens, OAuth 2.0, and MFA. Include user registration, login, password reset, MFA setup, and protected routes. Add proper error handling, rate limiting, and security best practices.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://jwt.io/" target="_blank">JWT.io</a></li>
+        <li><a href="https://oauth.net/2/" target="_blank">OAuth 2.0</a></li>
+        <li><a href="https://auth0.com/" target="_blank">Auth0</a></li>
+        <li><a href="https://firebase.google.com/products/auth" target="_blank">Firebase Auth</a></li>
+        <li><a href="https://aws.amazon.com/cognito/" target="_blank">AWS Cognito</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="url_shorteners.html" class="btn btn-primary">Next: Learn URL Shorteners →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sliding Window Technique - DSA Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .window-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    .comparison-table { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .pros, .cons { padding: 15px; border-radius: 8px; }
+    .pros { background: #d4edda; border-left: 4px solid #28a745; }
+    .cons { background: #f8d7da; border-left: 4px solid #dc3545; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔹 Sliding Window Technique</h1>
+      <p>Master efficient subarray and substring processing</p>
+      <div style="margin-top: 15px;">
+        <a href="two_pointer.html" class="nav-link">← Previous: Two Pointers</a>
+        <a href="string_manipulation.html" class="nav-link">Next: String Manipulation →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 Sliding Window Overview</h2>
+      <p>The Sliding Window Technique is an algorithmic approach that maintains a "window" of elements in an array or string and efficiently slides this window to solve problems involving contiguous subarrays or substrings. It's particularly effective for optimization problems.</p>
+
+      <div class="algorithm-explanation">
+        <h4>📊 When to Use Sliding Window</h4>
+        <ul>
+          <li><strong>Fixed Size Problems:</strong> Finding max/min sum of subarray of size k</li>
+          <li><strong>Variable Size Problems:</strong> Longest substring with certain properties</li>
+          <li><strong>Substring Problems:</strong> Finding patterns or characters in strings</li>
+          <li><strong>Optimization Problems:</strong> Maximum/minimum values in contiguous sequences</li>
+          <li><strong>Frequency Problems:</strong> Problems involving character or element counts</li>
+          <li><strong>Constraint Problems:</strong> Subarrays satisfying specific conditions</li>
+      </ul>
+      </div>
+
+      <h3>🏗️ Sliding Window Patterns</h3>
+      <p>Different patterns of sliding window technique for various problem types.</p>
+
+      <div class="window-pattern">
+        <h4>Pattern 1: Fixed Size Window</h4>
+        <div class="code-block">
+<pre>// Maximum Sum of Subarray of Size K
+// Problem: Find the maximum sum of any contiguous subarray of size k
+int maxSumSubarray(vector<int>& arr, int k) {
+    if (arr.size() < k) return -1;
+    
+    // Calculate sum of first window
+    int windowSum = 0;
+    for (int i = 0; i < k; i++) {
+        windowSum += arr[i];
+    }
+    
+    int maxSum = windowSum;
+    
+    // Slide the window
+    for (int i = k; i < arr.size(); i++) {
+        windowSum += arr[i] - arr[i - k]; // Add new element, remove old element
+        maxSum = max(maxSum, windowSum);
+    }
+    
+    return maxSum;
+}
+
+// Average of All Subarrays of Size K
+vector<double> findAverages(vector<int>& arr, int k) {
+    vector<double> result;
+    double windowSum = 0;
+    int windowStart = 0;
+    
+    for (int windowEnd = 0; windowEnd < arr.size(); windowEnd++) {
+        windowSum += arr[windowEnd]; // Add the next element
+        
+        // Slide the window if we've hit the window size
+        if (windowEnd >= k - 1) {
+            result.push_back(windowSum / k); // Calculate average
+            windowSum -= arr[windowStart]; // Remove element going out
+            windowStart++; // Slide window ahead
+        }
+    }
+    
+    return result;
+}
+
+// Maximum Sum of K Consecutive Elements
+int maxSumKConsecutive(vector<int>& arr, int k) {
+    int n = arr.size();
+    if (n < k) return -1;
+    
+    // Compute sum of first window
+    int sum = 0;
+    for (int i = 0; i < k; i++) {
+        sum += arr[i];
+    }
+    
+    int maxSum = sum;
+    
+    // Compute sums of remaining windows
+    for (int i = k; i < n; i++) {
+        sum += arr[i] - arr[i - k];
+    maxSum = max(maxSum, sum);
+}
+
+    return maxSum;
+}
+
+// Java implementation
+public class FixedSizeWindow {
+    public int maxSumSubarray(int[] arr, int k) {
+        if (arr.length < k) return -1;
+        
+        int windowSum = 0;
+        for (int i = 0; i < k; i++) {
+            windowSum += arr[i];
+        }
+        
+        int maxSum = windowSum;
+        
+        for (int i = k; i < arr.length; i++) {
+            windowSum += arr[i] - arr[i - k];
+            maxSum = Math.max(maxSum, windowSum);
+        }
+        
+        return maxSum;
+    }
+    
+    public double[] findAverages(int[] arr, int k) {
+        double[] result = new double[arr.length - k + 1];
+        double windowSum = 0;
+        int windowStart = 0;
+        
+        for (int windowEnd = 0; windowEnd < arr.length; windowEnd++) {
+            windowSum += arr[windowEnd];
+            
+            if (windowEnd >= k - 1) {
+                result[windowStart] = windowSum / k;
+                windowSum -= arr[windowStart];
+                windowStart++;
+            }
+        }
+        
+        return result;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="window-pattern">
+        <h4>Pattern 2: Variable Size Window (Expand/Contract)</h4>
+        <div class="code-block">
+<pre>// Longest Substring Without Repeating Characters
+// Problem: Find the length of the longest substring without repeating characters
+int lengthOfLongestSubstring(string s) {
+    unordered_set<char> charSet;
+    int left = 0;
+    int maxLength = 0;
+    
+    for (int right = 0; right < s.length(); right++) {
+        // If character is already in set, contract window from left
+        while (charSet.count(s[right])) {
+            charSet.erase(s[left]);
+            left++;
+        }
+        
+        // Add current character to set
+        charSet.insert(s[right]);
+        
+        // Update maximum length
+        maxLength = max(maxLength, right - left + 1);
+    }
+    
+    return maxLength;
+}
+
+// Longest Substring with At Most K Distinct Characters
+int lengthOfLongestSubstringKDistinct(string s, int k) {
+    unordered_map<char, int> charCount;
+    int left = 0;
+    int maxLength = 0;
+    
+    for (int right = 0; right < s.length(); right++) {
+        charCount[s[right]]++;
+        
+        // If we have more than k distinct characters, contract window
+        while (charCount.size() > k) {
+            charCount[s[left]]--;
+            if (charCount[s[left]] == 0) {
+                charCount.erase(s[left]);
+            }
+            left++;
+        }
+        
+        maxLength = max(maxLength, right - left + 1);
+    }
+    
+    return maxLength;
+}
+
+// Minimum Window Substring
+// Problem: Find the minimum window in s that contains all characters in t
+string minWindow(string s, string t) {
+    unordered_map<char, int> charCount;
+    
+    // Count characters in t
+    for (char c : t) {
+        charCount[c]++;
+    }
+    
+    int left = 0;
+    int minLen = INT_MAX;
+    int minStart = 0;
+    int count = t.length(); // Number of characters we need to match
+    
+    for (int right = 0; right < s.length(); right++) {
+        // If current character is in t, decrement count
+        if (charCount[s[right]] > 0) {
+            count--;
+        }
+        charCount[s[right]]--;
+        
+        // If we found all characters, try to minimize window
+        while (count == 0) {
+            if (right - left + 1 < minLen) {
+                minLen = right - left + 1;
+                minStart = left;
+            }
+            
+            charCount[s[left]]++;
+            if (charCount[s[left]] > 0) {
+                count++;
+            }
+            left++;
+        }
+    }
+    
+    return minLen == INT_MAX ? "" : s.substr(minStart, minLen);
+}
+
+// Python implementation
+def length_of_longest_substring(s):
+    char_set = set()
+    left = 0
+    max_length = 0
+    
+    for right in range(len(s)):
+        while s[right] in char_set:
+            char_set.remove(s[left])
+            left += 1
+        
+        char_set.add(s[right])
+        max_length = max(max_length, right - left + 1)
+    
+    return max_length
+
+def min_window(s, t):
+    char_count = {}
+    for c in t:
+        char_count[c] = char_count.get(c, 0) + 1
+    
+    left = 0
+    min_len = float('inf')
+    min_start = 0
+    count = len(t)
+    
+    for right in range(len(s)):
+        if s[right] in char_count:
+            if char_count[s[right]] > 0:
+                count -= 1
+            char_count[s[right]] -= 1
+        
+        while count == 0:
+            if right - left + 1 < min_len:
+                min_len = right - left + 1
+                min_start = left
+            
+            if s[left] in char_count:
+                char_count[s[left]] += 1
+                if char_count[s[left]] > 0:
+                    count += 1
+            left += 1
+    
+    return s[min_start:min_start + min_len] if min_len != float('inf') else ""</pre>
+        </div>
+      </div>
+
+      <div class="window-pattern">
+        <h4>Pattern 3: Frequency-Based Problems</h4>
+        <div class="code-block">
+<pre>// Find All Anagrams in a String
+// Problem: Find all starting indices of anagrams of p in s
+vector<int> findAnagrams(string s, string p) {
+    vector<int> result;
+    if (s.length() < p.length()) return result;
+    
+    unordered_map<char, int> charCount;
+    
+    // Count characters in p
+    for (char c : p) {
+        charCount[c]++;
+    }
+    
+    int left = 0;
+    int count = p.length(); // Number of characters to match
+    
+    for (int right = 0; right < s.length(); right++) {
+        // If current character is in p, decrement count
+        if (charCount[s[right]] > 0) {
+            count--;
+        }
+        charCount[s[right]]--;
+        
+        // If we found an anagram
+        if (count == 0) {
+            result.push_back(left);
+        }
+        
+        // If window size equals p.length(), slide window
+        if (right - left + 1 == p.length()) {
+            if (charCount[s[left]] >= 0) {
+                count++;
+            }
+            charCount[s[left]]++;
+            left++;
+        }
+    }
+    
+    return result;
+}
+
+// Permutation in String
+// Problem: Check if s2 contains a permutation of s1
+bool checkInclusion(string s1, string s2) {
+    if (s1.length() > s2.length()) return false;
+    
+    unordered_map<char, int> charCount;
+    
+    // Count characters in s1
+    for (char c : s1) {
+        charCount[c]++;
+    }
+    
+    int left = 0;
+    int count = s1.length();
+    
+    for (int right = 0; right < s2.length(); right++) {
+        if (charCount[s2[right]] > 0) {
+            count--;
+        }
+        charCount[s2[right]]--;
+        
+        if (count == 0) {
+            return true;
+        }
+        
+        if (right - left + 1 == s1.length()) {
+            if (charCount[s2[left]] >= 0) {
+                count++;
+            }
+            charCount[s2[left]]++;
+            left++;
+        }
+    }
+    
+    return false;
+}
+
+// Subarray Sum Equals K
+// Problem: Find the total number of continuous subarrays whose sum equals k
+int subarraySum(vector<int>& nums, int k) {
+    unordered_map<int, int> prefixSum;
+    prefixSum[0] = 1; // Empty subarray has sum 0
+    
+    int count = 0;
+    int sum = 0;
+    
+    for (int num : nums) {
+        sum += num;
+        
+        // If (sum - k) exists in prefixSum, we found a subarray
+        if (prefixSum.count(sum - k)) {
+            count += prefixSum[sum - k];
+        }
+        
+        prefixSum[sum]++;
+    }
+    
+    return count;
+}
+
+// Java implementation
+public class FrequencyBasedWindow {
+    public List<Integer> findAnagrams(String s, String p) {
+        List<Integer> result = new ArrayList<>();
+        if (s.length() < p.length()) return result;
+        
+        Map<Character, Integer> charCount = new HashMap<>();
+        
+        for (char c : p.toCharArray()) {
+            charCount.put(c, charCount.getOrDefault(c, 0) + 1);
+        }
+        
+        int left = 0;
+        int count = p.length();
+        
+        for (int right = 0; right < s.length(); right++) {
+            char rightChar = s.charAt(right);
+            
+            if (charCount.containsKey(rightChar)) {
+                if (charCount.get(rightChar) > 0) {
+                    count--;
+                }
+                charCount.put(rightChar, charCount.get(rightChar) - 1);
+            }
+            
+            if (count == 0) {
+                result.add(left);
+            }
+            
+            if (right - left + 1 == p.length()) {
+                char leftChar = s.charAt(left);
+                if (charCount.containsKey(leftChar)) {
+                    if (charCount.get(leftChar) >= 0) {
+                        count++;
+                    }
+                    charCount.put(leftChar, charCount.get(leftChar) + 1);
+                }
+                left++;
+            }
+        }
+        
+        return result;
+    }
+    
+    public int subarraySum(int[] nums, int k) {
+        Map<Integer, Integer> prefixSum = new HashMap<>();
+        prefixSum.put(0, 1);
+        
+        int count = 0;
+        int sum = 0;
+        
+        for (int num : nums) {
+            sum += num;
+            
+            if (prefixSum.containsKey(sum - k)) {
+                count += prefixSum.get(sum - k);
+            }
+            
+            prefixSum.put(sum, prefixSum.getOrDefault(sum, 0) + 1);
+        }
+        
+        return count;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>🔍 Advanced Sliding Window Problems</h3>
+
+      <div class="window-pattern">
+        <h4>Complex Window Problems</h4>
+        <div class="code-block">
+<pre>// Longest Subarray with Sum at Most K
+int longestSubarraySumAtMostK(vector<int>& nums, int k) {
+    deque<int> dq; // Store indices
+    int left = 0;
+    int maxLength = 0;
+    int sum = 0;
+    
+    for (int right = 0; right < nums.size(); right++) {
+        sum += nums[right];
+        
+        // Remove elements from front if sum exceeds k
+        while (sum > k && left <= right) {
+            sum -= nums[left];
+            left++;
+        }
+        
+        maxLength = max(maxLength, right - left + 1);
+    }
+    
+    return maxLength;
+}
+
+// Maximum Points You Can Obtain from Cards
+// Problem: You can take k cards from either end, find maximum sum
+int maxScore(vector<int>& cardPoints, int k) {
+    int n = cardPoints.size();
+    int windowSize = n - k;
+    
+    // Calculate sum of middle window
+    int windowSum = 0;
+    for (int i = 0; i < windowSize; i++) {
+        windowSum += cardPoints[i];
+    }
+    
+    int totalSum = windowSum;
+    for (int i = windowSize; i < n; i++) {
+        totalSum += cardPoints[i];
+    }
+    
+    int minWindowSum = windowSum;
+    
+    // Slide the window
+    for (int i = windowSize; i < n; i++) {
+        windowSum += cardPoints[i] - cardPoints[i - windowSize];
+        minWindowSum = min(minWindowSum, windowSum);
+    }
+    
+    return totalSum - minWindowSum;
+}
+
+// Fruit Into Baskets
+// Problem: You have two baskets, collect maximum fruits
+int totalFruit(vector<int>& fruits) {
+    unordered_map<int, int> fruitCount;
+    int left = 0;
+    int maxFruits = 0;
+    
+    for (int right = 0; right < fruits.size(); right++) {
+        fruitCount[fruits[right]]++;
+        
+        // If we have more than 2 types of fruits, contract window
+        while (fruitCount.size() > 2) {
+            fruitCount[fruits[left]]--;
+            if (fruitCount[fruits[left]] == 0) {
+                fruitCount.erase(fruits[left]);
+            }
+            left++;
+        }
+        
+        maxFruits = max(maxFruits, right - left + 1);
+    }
+    
+    return maxFruits;
+}
+
+// Sliding Window Maximum
+// Problem: Find maximum in each sliding window of size k
+vector<int> maxSlidingWindow(vector<int>& nums, int k) {
+    deque<int> dq; // Store indices
+    vector<int> result;
+    
+    for (int i = 0; i < nums.size(); i++) {
+        // Remove indices outside current window
+        while (!dq.empty() && dq.front() <= i - k) {
+            dq.pop_front();
+        }
+        
+        // Remove indices of elements smaller than current element
+        while (!dq.empty() && nums[dq.back()] < nums[i]) {
+            dq.pop_back();
+        }
+        
+        dq.push_back(i);
+        
+        // Add maximum of current window to result
+        if (i >= k - 1) {
+            result.push_back(nums[dq.front()]);
+        }
+    }
+    
+    return result;
+}
+
+// Python implementation
+def max_sliding_window(nums, k):
+    from collections import deque
+    
+    dq = deque()
+    result = []
+    
+    for i in range(len(nums)):
+        # Remove indices outside current window
+        while dq and dq[0] <= i - k:
+            dq.popleft()
+        
+        # Remove indices of smaller elements
+        while dq and nums[dq[-1]] < nums[i]:
+            dq.pop()
+        
+        dq.append(i)
+        
+        # Add maximum of current window
+        if i >= k - 1:
+            result.append(nums[dq[0]])
+    
+    return result</pre>
+        </div>
+      </div>
+
+      <h3>📊 Time and Space Complexity</h3>
+
+      <div class="comparison-table">
+        <h4>Sliding Window Technique Complexity</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f8f9fa;">
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Problem Type</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Time Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Space Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Fixed Size Window</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Single pass through array</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Variable Size Window</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(k)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">k = number of distinct characters</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Anagram Problems</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(k)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">k = size of pattern</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Subarray Sum</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Hash map for prefix sums</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Sliding Window Maximum</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(k)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Deque for maintaining max</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Minimum Window</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n + m)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n + m)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">n = s.length(), m = t.length()</td>
+            </tr>
+          </tbody>
+        </table>
+    </div>
+
+      <h3>⚡ Optimization Techniques</h3>
+
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>✅ Sliding Window Advantages</h4>
+          <ul>
+            <li><strong>Efficient:</strong> Reduces O(n²) or O(n³) to O(n)</li>
+            <li><strong>Space Optimal:</strong> Often uses O(1) or O(k) space</li>
+            <li><strong>Single Pass:</strong> Processes each element only once</li>
+            <li><strong>Intuitive:</strong> Easy to understand and implement</li>
+            <li><strong>Versatile:</strong> Works for many problem types</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>❌ Limitations</h4>
+          <ul>
+            <li><strong>Contiguous Requirement:</strong> Only works for contiguous subarrays</li>
+            <li><strong>Order Dependency:</strong> May not work for non-sequential problems</li>
+            <li><strong>Complex Conditions:</strong> Difficult for complex constraints</li>
+            <li><strong>Memory Usage:</strong> Some problems require additional data structures</li>
+            <li><strong>Edge Cases:</strong> Requires careful boundary handling</li>
+          </ul>
+        </div>
+  </div>
+
+      <div class="window-pattern">
+        <h4>Common Pitfalls and Solutions</h4>
+        <div class="code-block">
+<pre>// Common Mistake: Not handling window size properly
+// WRONG: Not checking window size
+int wrongMaxSum(vector<int>& arr, int k) {
+    int maxSum = 0;
+    int windowSum = 0;
+    
+    for (int i = 0; i < arr.size(); i++) {
+        windowSum += arr[i];
+        if (i >= k - 1) {
+            maxSum = max(maxSum, windowSum);
+            windowSum -= arr[i - k + 1]; // Wrong index
+        }
+    }
+    return maxSum;
+}
+
+// CORRECT: Proper window size handling
+int correctMaxSum(vector<int>& arr, int k) {
+    if (arr.size() < k) return -1;
+    
+    int windowSum = 0;
+    for (int i = 0; i < k; i++) {
+        windowSum += arr[i];
+    }
+    
+    int maxSum = windowSum;
+    
+    for (int i = k; i < arr.size(); i++) {
+        windowSum += arr[i] - arr[i - k];
+        maxSum = max(maxSum, windowSum);
+    }
+    
+    return maxSum;
+}
+
+// Common Mistake: Not handling empty window
+// WRONG: Not checking for empty result
+vector<int> wrongFindAnagrams(string s, string p) {
+    vector<int> result;
+    // ... sliding window logic ...
+    return result; // May return empty vector
+}
+
+// CORRECT: Handle edge cases
+vector<int> correctFindAnagrams(string s, string p) {
+    vector<int> result;
+    if (s.length() < p.length()) return result; // Early return
+    
+    // ... sliding window logic ...
+    return result;
+}
+
+// Common Mistake: Incorrect window contraction
+// WRONG: Not properly contracting window
+int wrongLongestSubstring(string s) {
+    unordered_set<char> charSet;
+    int left = 0;
+    int maxLength = 0;
+    
+    for (int right = 0; right < s.length(); right++) {
+        if (charSet.count(s[right])) {
+            left++; // Wrong: should remove from set first
+        }
+        charSet.insert(s[right]);
+        maxLength = max(maxLength, right - left + 1);
+    }
+    
+    return maxLength;
+}
+
+// CORRECT: Proper window contraction
+int correctLongestSubstring(string s) {
+    unordered_set<char> charSet;
+    int left = 0;
+    int maxLength = 0;
+    
+    for (int right = 0; right < s.length(); right++) {
+        while (charSet.count(s[right])) {
+            charSet.erase(s[left]);
+            left++;
+        }
+        charSet.insert(s[right]);
+        maxLength = max(maxLength, right - left + 1);
+    }
+    
+    return maxLength;
+}</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Identify Pattern:</strong> Recognize when sliding window can be applied</li>
+        <li><strong>Window Size:</strong> Determine if window size is fixed or variable</li>
+        <li><strong>Boundary Conditions:</strong> Handle edge cases like empty arrays or single elements</li>
+        <li><strong>Data Structures:</strong> Choose appropriate data structures (set, map, deque)</li>
+        <li><strong>Window Movement:</strong> Understand when to expand and contract the window</li>
+        <li><strong>Optimization:</strong> Avoid unnecessary computations in window updates</li>
+        <li><strong>Memory Management:</strong> Clean up data structures when elements leave window</li>
+        <li><strong>Testing:</strong> Test with different input sizes and edge cases</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Implement all sliding window patterns discussed. Start with simple fixed-size problems, then move to variable-size and frequency-based problems. Focus on proper window management and edge case handling.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://leetcode.com/tag/sliding-window/" target="_blank">LeetCode Sliding Window Problems</a></li>
+        <li><a href="https://www.geeksforgeeks.org/window-sliding-technique/" target="_blank">GeeksforGeeks Sliding Window</a></li>
+        <li><a href="https://www.educative.io/courses/grokking-the-coding-interview" target="_blank">Grokking Coding Interview</a></li>
+        <li><a href="https://www.hackerrank.com/domains/algorithms" target="_blank">HackerRank Algorithms</a></li>
+        <li><a href="https://www.coursera.org/learn/algorithms-part1" target="_blank">Algorithms Course</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="string_manipulation.html" class="btn btn-primary">Next: Learn String Manipulation →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

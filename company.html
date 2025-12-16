@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Company Interviews - Practice by Company Pattern</title>
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🏢 Company Interview Practice</h1>
+      <p>Select a company to practice questions tailored to its pattern</p>
+    </div>
+
+    <div class="interview-simulator" id="selectorPanel">
+      <label for="companySelect" style="font-weight:bold;">Choose Company:</label>
+      <select id="companySelect" style="width:100%; padding:10px; margin:10px 0; border-radius:8px;">
+        <option value="">-- Select --</option>
+        <option value="google">Google</option>
+        <option value="amazon">Amazon</option>
+        <option value="microsoft">Microsoft</option>
+        <option value="tcs">TCS</option>
+        <option value="infosys">Infosys</option>
+      </select>
+      <div id="companyInfo" style="display:none; background:#fff; border-radius:12px; padding:12px; margin:10px 0; box-shadow:0 2px 6px rgba(0,0,0,0.08);">
+        <div style="font-weight:bold; margin-bottom:6px;">Pattern Overview</div>
+        <ul style="margin-left:18px;">
+          <li><strong>Rounds:</strong> <span id="infoRounds"></span></li>
+          <li><strong>Subjects/Focus:</strong> <span id="infoSubjects"></span></li>
+          <li><strong>Questions:</strong> <span id="infoQuestions"></span></li>
+          <li><strong>Time per Question:</strong> <span id="infoTime"></span></li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" id="startBtn">Start Practice</button>
+    </div>
+
+    <div class="interview-simulator" id="qaPanel" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div id="companyBadge" style="font-weight:bold;"></div>
+        <div style="display:flex; gap:15px; align-items:center;">
+          <div id="timerBadge"><strong>Time:</strong> <span id="timeLeft">0</span>s</div>
+          <div id="scoreBadge"><strong>Score:</strong> <span id="score">0</span>/<span id="total">0</span></div>
+        </div>
+      </div>
+      <div class="interview-question" style="margin-top:10px;">
+        <h3 id="questionTitle"></h3>
+        <p id="questionText"></p>
+      </div>
+      <textarea id="answerArea" placeholder="Type your answer here..." rows="5" style="width:100%; padding:10px; margin-top:10px;"></textarea>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:10px;">
+        <button class="btn btn-success" id="submitBtn">Submit Answer</button>
+        <button class="btn btn-primary" id="nextBtn" style="display:none;">Next ▶</button>
+      </div>
+      <div id="feedback" style="display:none; margin-top:15px; background:#ecf0f1; padding:10px; border-radius:8px;">
+        <div id="formattedOutput"></div>
+      </div>
+    </div>
+
+    <div class="interview-simulator" id="summaryPanel" style="display:none; text-align:center;">
+      <h3>🎉 Practice Completed</h3>
+      <p id="summaryText"></p>
+      <button class="btn btn-primary" onclick="window.location.href='index.html'">Back to Home</button>
+      <button class="btn btn-success" id="restartBtn">Practice Again</button>
+    </div>
+  </div>
+
+  <script>
+    // Company patterns: metadata + array of {question, requiredKeywords[], correctAnswer}
+    const bank = {
+      google: {
+        label: 'Google',
+        rounds: '2-3 rounds (DSA + System Design + Culture fit)',
+        subjects: 'Algorithms, Data Structures, System Design, Problem Solving',
+        timePerQuestionSec: 60,
+        questions: [
+          { question: 'Explain Big-O of quicksort average and worst case.', requiredKeywords: ['n log n','n^2'], correctAnswer: 'Average: O(n log n), Worst: O(n^2) with poor pivots.' },
+          { question: 'What is a trie and a typical use-case?', requiredKeywords: ['prefix','strings'], correctAnswer: 'A prefix tree for strings, great for autocomplete and prefix queries.' },
+          { question: 'Detect cycle in a linked list approach?', requiredKeywords: ['tortoise','hare'], correctAnswer: 'Floyd’s Tortoise and Hare algorithm using two pointers.' },
+          { question: 'How do you scale read-heavy systems?', requiredKeywords: ['caching','replication'], correctAnswer: 'Use caching (CDN/Redis), replication, read replicas, and denormalization.' },
+          { question: 'What is memoization vs tabulation?', requiredKeywords: ['top-down','bottom-up'], correctAnswer: 'Memoization is top-down caching; tabulation is bottom-up DP.' },
+          { question: 'Explain BFS vs DFS use-cases.', requiredKeywords: ['shortest','layer','backtrack'], correctAnswer: 'BFS for shortest paths on unweighted graphs; DFS for backtracking and traversal.' },
+          { question: 'What is topological sort and where used?', requiredKeywords: ['dag','order'], correctAnswer: 'Ordering of DAG vertices; used for scheduling and dependency resolution.' },
+          { question: 'Design URL shortener core components.', requiredKeywords: ['hash','db','cache'], correctAnswer: 'Key components: hash/id generation, DB storage, caching, redirection service.' },
+          { question: 'What is consistent hashing?', requiredKeywords: ['ring','rebalance'], correctAnswer: 'Hashing on a ring to minimize rebalancing when nodes join/leave.' },
+          { question: 'Explain space-time tradeoff example.', requiredKeywords: ['cache','precompute'], correctAnswer: 'Use more memory (caching/precomputation) to reduce time (faster queries).' }
+        ]
+      },
+      amazon: {
+        label: 'Amazon',
+        rounds: '3-4 rounds (DSA + LP/Behavioral + System Design senior)',
+        subjects: 'DSA, Leadership Principles, System Design (role-dependent)',
+        timePerQuestionSec: 60,
+        questions: [
+          { question: 'Explain two-sum solutions and complexities.', requiredKeywords: ['hash','linear'], correctAnswer: 'Use a hash map for O(n); brute force is O(n^2).' },
+          { question: 'Design an LRU cache core idea.', requiredKeywords: ['hash','doubly'], correctAnswer: 'Hash map + doubly linked list for O(1) get/put.' },
+          { question: 'Behavioral: tell me about a failure.', requiredKeywords: ['learn','improve'], correctAnswer: 'Use STAR; focus on learnings, ownership, and improvement.' },
+          { question: 'What is CAP theorem?', requiredKeywords: ['consistency','availability','partition'], correctAnswer: 'You can only have two of Consistency, Availability, Partition tolerance.' },
+          { question: 'Difference between queue and priority queue.', requiredKeywords: ['priority','heap'], correctAnswer: 'Queue is FIFO; priority queue serves highest priority first (heap-backed).' },
+          { question: 'Sliding window typical problems?', requiredKeywords: ['subarray','window'], correctAnswer: 'Fixed/variable window for subarray sums, longest substring, etc.' },
+          { question: 'Explain binary heap operations complexity.', requiredKeywords: ['log','insert','extract'], correctAnswer: 'Insert and extract-min/max are O(log n); peek is O(1).' },
+          { question: 'How to ensure idempotent APIs?', requiredKeywords: ['idempotency','key','retry'], correctAnswer: 'Use idempotency keys, safe methods, and deduplication on retries.' },
+          { question: 'Describe partition key vs sort key in DynamoDB.', requiredKeywords: ['partition','sort'], correctAnswer: 'Partition key distributes items; sort key orders items within a partition.' },
+          { question: 'What is amortized analysis example?', requiredKeywords: ['dynamic','array','resize'], correctAnswer: 'Dynamic array push is O(1) amortized due to occasional O(n) resizes.' }
+        ]
+      },
+      microsoft: {
+        label: 'Microsoft',
+        rounds: '3 rounds (Technical + Design + Managerial)',
+        subjects: 'OS, DBMS, OOP, Coding, System/Component design',
+        timePerQuestionSec: 60,
+        questions: [
+          { question: 'What is a deadlock and necessary conditions?', requiredKeywords: ['mutual','hold','wait','no preemption','circular'], correctAnswer: 'Mutual exclusion, hold and wait, no preemption, circular wait.' },
+          { question: 'What is normalization (1NF-3NF) briefly?', requiredKeywords: ['redundancy','dependencies'], correctAnswer: 'Reduce redundancy; 1NF atomic, 2NF remove partial, 3NF remove transitive dependencies.' },
+          { question: 'Explain REST vs RPC briefly.', requiredKeywords: ['resource','verb','payload'], correctAnswer: 'REST uses resources and HTTP verbs; RPC calls procedures with request payloads.' },
+          { question: 'Binary search invariants?', requiredKeywords: ['low','high','mid'], correctAnswer: 'Maintain low/high boundaries; compute mid; adjust while preserving search invariant.' },
+          { question: 'What are race conditions and mitigation?', requiredKeywords: ['lock','atomic'], correctAnswer: 'Concurrent access bugs; use locks, atomic operations, and proper synchronization.' },
+          { question: 'Explain ACID properties.', requiredKeywords: ['atomicity','consistency','isolation','durability'], correctAnswer: 'ACID ensures reliable transactions: atomicity, consistency, isolation, durability.' },
+          { question: 'Difference between process and thread contexts.', requiredKeywords: ['address','space','lightweight'], correctAnswer: 'Processes have separate address spaces; threads share and are lightweight.' },
+          { question: 'What is paging and page fault?', requiredKeywords: ['virtual','memory','disk'], correctAnswer: 'Paging maps virtual to physical; page fault loads missing page from disk.' },
+          { question: 'Explain B-tree vs B+ tree.', requiredKeywords: ['leaf','range'], correctAnswer: 'B+ keeps data at leaves, supports efficient range queries; B-tree stores data in all nodes.' },
+          { question: 'What is dependency injection benefit?', requiredKeywords: ['test','decouple'], correctAnswer: 'Decouples components, improves testability and flexibility.' }
+        ]
+      },
+      tcs: {
+        label: 'TCS',
+        rounds: '2 rounds (Aptitude + Technical/HR)',
+        subjects: 'Aptitude, Basic Programming, OOP, DBMS, OS',
+        timePerQuestionSec: 45,
+        questions: [
+          { question: 'Difference between C and Java memory management.', requiredKeywords: ['manual','garbage'], correctAnswer: 'C uses manual management; Java uses garbage collection.' },
+          { question: 'What is SDLC?', requiredKeywords: ['requirements','design','testing'], correctAnswer: 'Software Development Life Cycle: requirements, design, implementation, testing, deployment, maintenance.' },
+          { question: 'Explain JOINs in SQL.', requiredKeywords: ['inner','left','right'], correctAnswer: 'INNER, LEFT, RIGHT (and FULL) joins combine rows across tables based on keys.' },
+          { question: 'What is recursion base case?', requiredKeywords: ['stop','termination'], correctAnswer: 'A condition that stops recursion to prevent infinite calls.' },
+          { question: 'HTTP methods commonly used.', requiredKeywords: ['get','post','put','delete'], correctAnswer: 'GET, POST, PUT, DELETE (and PATCH) for CRUD over HTTP.' },
+          { question: 'What is pointer in C?', requiredKeywords: ['address','variable'], correctAnswer: 'A variable that stores the memory address of another variable.' },
+          { question: 'Define primary key vs foreign key.', requiredKeywords: ['unique','reference'], correctAnswer: 'Primary key uniquely identifies; foreign key references primary key in another table.' },
+          { question: 'What is operating system kernel?', requiredKeywords: ['core','resource'], correctAnswer: 'Core component managing resources and facilitating hardware-software interactions.' },
+          { question: 'Explain call by value vs reference.', requiredKeywords: ['copy','address'], correctAnswer: 'Value passes copy; reference passes address enabling direct modification.' },
+          { question: 'What is binary search precondition?', requiredKeywords: ['sorted'], correctAnswer: 'Input must be sorted to apply binary search correctly.' }
+        ]
+      },
+      infosys: {
+        label: 'Infosys',
+        rounds: '2-3 rounds (Aptitude + Technical + HR)',
+        subjects: 'OOP, DBMS, Basics of Programming, Aptitude',
+        timePerQuestionSec: 45,
+        questions: [
+          { question: 'Explain OOP pillars.', requiredKeywords: ['encapsulation','inheritance','polymorphism','abstraction'], correctAnswer: 'Four pillars: encapsulation, inheritance, polymorphism, abstraction.' },
+          { question: 'What is a linked list?', requiredKeywords: ['nodes','pointers'], correctAnswer: 'A sequence of nodes linked via pointers; dynamic size, O(1) insert/delete at head.' },
+          { question: 'What is indexing in DBMS?', requiredKeywords: ['faster','search'], correctAnswer: 'Index structures accelerate search by reducing scanned records (e.g., B-tree).' },
+          { question: 'Difference between compiler and interpreter.', requiredKeywords: ['compile','runtime'], correctAnswer: 'Compiler translates to machine code ahead; interpreter executes line-by-line at runtime.' },
+          { question: 'Explain Agile basics.', requiredKeywords: ['iterative','sprint'], correctAnswer: 'Iterative development with sprints, feedback, and continuous improvement.' },
+          { question: 'Explain stack vs queue.', requiredKeywords: ['lifo','fifo'], correctAnswer: 'Stack is LIFO; queue is FIFO.' },
+          { question: 'What is normalization purpose?', requiredKeywords: ['redundancy'], correctAnswer: 'Reduces redundancy and improves data integrity.' },
+          { question: 'Define constructor in OOP.', requiredKeywords: ['initialize','object'], correctAnswer: 'A special method used to initialize new objects.' },
+          { question: 'What is exception handling?', requiredKeywords: ['try','catch'], correctAnswer: 'Mechanism to handle runtime errors using try/catch/finally.' },
+          { question: 'What is HTTPS benefit?', requiredKeywords: ['encryption','tls'], correctAnswer: 'Encrypts in transit using TLS/SSL, ensuring confidentiality and integrity.' }
+        ]
+      }
+    };
+
+    // State
+    let companyKey = '';
+    let questions = [];
+    let idx = 0;
+    let score = 0;
+    let timerId = null;
+    let timeLeftSec = 0;
+
+    // Elements
+    const companySelect = document.getElementById('companySelect');
+    const startBtn = document.getElementById('startBtn');
+    const selectorPanel = document.getElementById('selectorPanel');
+    const qaPanel = document.getElementById('qaPanel');
+    const summaryPanel = document.getElementById('summaryPanel');
+    const questionTitle = document.getElementById('questionTitle');
+    const questionText = document.getElementById('questionText');
+    const answerArea = document.getElementById('answerArea');
+    const submitBtn = document.getElementById('submitBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const feedback = document.getElementById('feedback');
+    const formattedOutput = document.getElementById('formattedOutput');
+    const companyBadge = document.getElementById('companyBadge');
+    const scoreBadge = document.getElementById('score');
+    const totalBadge = document.getElementById('total');
+    const summaryText = document.getElementById('summaryText');
+    const restartBtn = document.getElementById('restartBtn');
+    const companyInfo = document.getElementById('companyInfo');
+    const infoRounds = document.getElementById('infoRounds');
+    const infoSubjects = document.getElementById('infoSubjects');
+    const infoQuestions = document.getElementById('infoQuestions');
+    const infoTime = document.getElementById('infoTime');
+    const timeLeftEl = document.getElementById('timeLeft');
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function startTimer(seconds) {
+      stopTimer();
+      timeLeftSec = seconds;
+      timeLeftEl.innerText = String(timeLeftSec);
+      timerId = setInterval(() => {
+        timeLeftSec -= 1;
+        timeLeftEl.innerText = String(Math.max(0, timeLeftSec));
+        if (timeLeftSec <= 0) {
+          stopTimer();
+          onTimeUp();
+        }
+      }, 1000);
+    }
+
+    function showQuestion() {
+      const total = questions.length;
+      questionTitle.innerText = `Question ${idx + 1} of ${total}`;
+      questionText.innerText = questions[idx].question;
+      answerArea.value = '';
+      feedback.style.display = 'none';
+      nextBtn.style.display = 'none';
+      submitBtn.disabled = false;
+      answerArea.disabled = false;
+      scoreBadge.innerText = String(score);
+      totalBadge.innerText = String(total);
+      startTimer(bank[companyKey].timePerQuestionSec || 60);
+    }
+
+    function keywordMatch(userText, keywords) {
+      const txt = userText.toLowerCase();
+      return keywords.every(k => txt.includes(k));
+    }
+
+    function renderOutput(question, userAnswer, feedbackText) {
+      const html = `
+        <div>
+          <p><strong>Question:</strong> “${question}”</p>
+          <p><strong>User Answer:</strong> “${userAnswer}”</p>
+          <p><strong>Feedback:</strong> “${feedbackText}”</p>
+        </div>
+      `;
+      formattedOutput.innerHTML = html;
+    }
+
+    function updateProgress(skill, correct) {
+      const key = 'progressBySkill';
+      const data = JSON.parse(localStorage.getItem(key) || '{}');
+      if (!data[skill]) data[skill] = { attempts: 0, correct: 0 };
+      data[skill].attempts += 1;
+      if (correct) data[skill].correct += 1;
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    function onSubmit() {
+      const userAnswer = answerArea.value.trim();
+      if (userAnswer === '') {
+        // allow empty on manual submit, treat as incorrect
+      }
+
+      stopTimer();
+      submitBtn.disabled = true;
+      answerArea.disabled = true;
+
+      const q = questions[idx];
+      const correct = keywordMatch(userAnswer, q.requiredKeywords);
+      if (correct) score += 1;
+      const feedbackText = correct ? `Correct ✅` : `Incorrect ❌. Correct answer: ${q.correctAnswer}`;
+
+      renderOutput(q.question, userAnswer, feedbackText);
+      feedback.style.display = 'block';
+      nextBtn.style.display = 'inline-block';
+      scoreBadge.innerText = String(score);
+
+      // Map question to a skill bucket for progress
+      let skill = 'General';
+      if (/sql|join|normal/i.test(q.question)) skill = 'DBMS';
+      else if (/heap|queue|trie|window|two-sum|binary|stack|queue|topological|graph|dp|memo|tabulation/i.test(q.question)) skill = 'DSA';
+      else if (/http|https|api|idempotent|rest|rpc/i.test(q.question)) skill = 'Networking';
+      else if (/deadlock|thread|process|paging|kernel|race/i.test(q.question)) skill = 'OS';
+      else if (/design|url shortener|cache|consistent hashing|replica|scal/i.test(q.question)) skill = 'System Design';
+      else if (/behavioral|failure|learn|lp/i.test(q.question)) skill = 'Behavioral';
+      updateProgress(skill, correct);
+    }
+
+    function onTimeUp() {
+      if (submitBtn.disabled) return; // already submitted
+      const q = questions[idx];
+      const userAnswer = '';
+      const feedbackText = `Time up ⏰. Correct answer: ${q.correctAnswer}`;
+      submitBtn.disabled = true;
+      answerArea.disabled = true;
+      renderOutput(q.question, userAnswer, feedbackText);
+      feedback.style.display = 'block';
+      nextBtn.style.display = 'none';
+      // Time-up counts as incorrect attempt for progress
+      let skill = 'General';
+      if (/sql|join|normal/i.test(q.question)) skill = 'DBMS';
+      else if (/heap|queue|trie|window|two-sum|binary|stack|queue|topological|graph|dp|memo|tabulation/i.test(q.question)) skill = 'DSA';
+      else if (/http|https|api|idempotent|rest|rpc/i.test(q.question)) skill = 'Networking';
+      else if (/deadlock|thread|process|paging|kernel|race/i.test(q.question)) skill = 'OS';
+      else if (/design|url shortener|cache|consistent hashing|replica|scal/i.test(q.question)) skill = 'System Design';
+      else if (/behavioral|failure|learn|lp/i.test(q.question)) skill = 'Behavioral';
+      updateProgress(skill, false);
+      setTimeout(() => {
+        onNext();
+      }, 1500);
+    }
+
+    function onNext() {
+      const last = questions.length - 1;
+      if (idx < last) {
+        idx += 1;
+        showQuestion();
+      } else {
+        qaPanel.style.display = 'none';
+        summaryPanel.style.display = 'block';
+        summaryText.innerText = `Your score: ${score}/${questions.length}. Great job practicing ${bank[companyKey].label} pattern!`;
+      }
+    }
+
+    function startPractice() {
+      companyKey = companySelect.value;
+      if (!companyKey || !bank[companyKey]) {
+        alert('Please select a company to start.');
+        return;
+      }
+      questions = bank[companyKey].questions;
+      idx = 0;
+      score = 0;
+      selectorPanel.style.display = 'none';
+      qaPanel.style.display = 'block';
+      summaryPanel.style.display = 'none';
+      companyBadge.innerText = bank[companyKey].label + ' Pattern';
+      showQuestion();
+    }
+
+    function restart() {
+      selectorPanel.style.display = 'block';
+      qaPanel.style.display = 'none';
+      summaryPanel.style.display = 'none';
+      companySelect.value = '';
+    }
+
+    companySelect.addEventListener('change', () => {
+      const key = companySelect.value;
+      if (bank[key]) {
+        companyInfo.style.display = 'block';
+        infoRounds.innerText = bank[key].rounds;
+        infoSubjects.innerText = bank[key].subjects;
+        infoQuestions.innerText = (bank[key].questions?.length || 0) + ' questions';
+        infoTime.innerText = (bank[key].timePerQuestionSec || 60) + ' seconds';
+      } else {
+        companyInfo.style.display = 'none';
+      }
+    });
+
+    startBtn.addEventListener('click', startPractice);
+    submitBtn.addEventListener('click', onSubmit);
+    nextBtn.addEventListener('click', onNext);
+    restartBtn.addEventListener('click', restart);
+  </script>
+  <script src="search.js"></script>
+</body>
+</html>
+
+

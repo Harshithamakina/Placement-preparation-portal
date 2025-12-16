@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CAP Theorem - System Design Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .cap-card { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .trade-off { background: #fff3cd; padding: 15px; border-radius: 8px; margin: 15px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>⚖️ CAP Theorem</h1>
+      <p>Understanding Consistency, Availability, and Partition Tolerance</p>
+      <div style="margin-top: 15px;">
+        <a href="design_goals.html" class="nav-link">← Previous: Design Goals</a>
+        <a href="index.html" class="nav-link">Back to Roadmap</a>
+        <a href="sql_vs_nosql.html" class="nav-link">Next: SQL vs NoSQL →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 What is the CAP Theorem?</h2>
+      <p>The <strong>CAP Theorem</strong>, formulated by Eric Brewer, states that in a distributed system, you can only guarantee two out of three properties: <strong>Consistency</strong>, <strong>Availability</strong>, and <strong>Partition tolerance</strong>.</p>
+
+      <div class="cap-card">
+        <h4>🔄 Consistency (C)</h4>
+        <p>All nodes see the same data at the same time. Every read receives the most recent write or an error.</p>
+      </div>
+
+      <div class="cap-card">
+        <h4>🟢 Availability (A)</h4>
+        <p>The system remains operational and responsive at all times. Every request receives a response (success or failure).</p>
+      </div>
+
+      <div class="cap-card">
+        <h4>🔗 Partition Tolerance (P)</h4>
+        <p>The system continues to operate despite network failures that partition the system into isolated groups.</p>
+      </div>
+
+      <h3>🔧 Understanding Each Property</h3>
+
+      <h4>Consistency in Detail</h4>
+      <div class="code-block">
+<pre>Strong Consistency Example:
+1. User A writes "balance = 100" to Account X
+2. User B immediately reads Account X
+3. User B must see "balance = 100" (the latest write)
+
+Inconsistency Example:
+1. User A writes "balance = 100" to Node 1
+2. Before replication to Node 2 completes
+3. User B reads from Node 2 and sees old "balance = 50"
+4. This violates consistency</pre>
+      </div>
+
+      <div class="code-block">
+<pre>// Implementing Strong Consistency with Read/Write Quorums
+class DistributedDatabase {
+  constructor(nodes, replicationFactor = 3) {
+    this.nodes = nodes;
+    this.replicationFactor = replicationFactor;
+    this.writeQuorum = Math.floor(replicationFactor / 2) + 1; // W > N/2
+    this.readQuorum = Math.floor(replicationFactor / 2) + 1;  // R > N/2
+    // W + R > N ensures consistency
+  }
+
+  async write(key, value, timestamp = Date.now()) {
+    const targetNodes = this.selectNodes(key);
+    const writePromises = targetNodes.map(node => 
+      node.write(key, { value, timestamp })
+    );
+
+    const results = await Promise.allSettled(writePromises);
+    const successes = results.filter(r => r.status === 'fulfilled');
+
+    if (successes.length >= this.writeQuorum) {
+      return { success: true, timestamp };
+    } else {
+      throw new Error('Write failed: insufficient replicas');
+    }
+  }
+
+  async read(key) {
+    const targetNodes = this.selectNodes(key);
+    const readPromises = targetNodes.map(node => node.read(key));
+
+    const results = await Promise.allSettled(readPromises);
+    const successes = results.filter(r => r.status === 'fulfilled');
+
+    if (successes.length >= this.readQuorum) {
+      // Return the value with the latest timestamp
+      const latest = successes
+        .map(r => r.value)
+        .sort((a, b) => b.timestamp - a.timestamp)[0];
+      return latest.value;
+    } else {
+      throw new Error('Read failed: insufficient replicas');
+    }
+  }
+}</pre>
+      </div>
+
+      <h4>Availability in Detail</h4>
+      <div class="code-block">
+<pre>High Availability Characteristics:
+- System responds to every request
+- No single point of failure
+- Graceful degradation under load
+- Fast recovery from failures
+
+Availability Measurements:
+99.9% = 8.76 hours downtime/year
+99.99% = 52.6 minutes downtime/year
+99.999% = 5.26 minutes downtime/year</pre>
+      </div>
+
+      <div class="code-block">
+<pre>// Load Balancer for High Availability
+class LoadBalancer {
+  constructor() {
+    this.servers = [
+      { url: 'server1.example.com', healthy: true, load: 0 },
+      { url: 'server2.example.com', healthy: true, load: 0 },
+      { url: 'server3.example.com', healthy: true, load: 0 }
+    ];
+    this.healthCheckInterval = setInterval(() => this.checkHealth(), 30000);
+  }
+
+  async checkHealth() {
+    for (let server of this.servers) {
+      try {
+        const response = await fetch(`http://${server.url}/health`, {
+          timeout: 5000
+        });
+        server.healthy = response.ok;
+        if (!response.ok) {
+          console.log(`Server ${server.url} failed health check`);
+        }
+      } catch (error) {
+        server.healthy = false;
+        console.log(`Server ${server.url} is unreachable:`, error.message);
+      }
+    }
+  }
+
+  selectServer() {
+    const healthyServers = this.servers.filter(s => s.healthy);
+    
+    if (healthyServers.length === 0) {
+      throw new Error('No healthy servers available');
+    }
+
+    // Round-robin load balancing
+    return healthyServers.sort((a, b) => a.load - b.load)[0];
+  }
+
+  async forwardRequest(request) {
+    const server = this.selectServer();
+    server.load++;
+    
+    try {
+      const response = await fetch(`http://${server.url}${request.path}`, {
+        method: request.method,
+        headers: request.headers,
+        body: request.body
+      });
+      return response;
+    } finally {
+      server.load--;
+    }
+  }
+}</pre>
+      </div>
+
+      <h4>Partition Tolerance in Detail</h4>
+      <div class="code-block">
+<pre>Network Partitions Occur When:
+- Cable cuts or network hardware failures
+- Geographic network issues
+- Overloaded network equipment
+- Software bugs in network stack
+
+Partition Examples:
+[Node A] ←→ [Node B] ←→ [Node C]
+         ↑ Network failure
+[Node A]     [Node B] ←→ [Node C]
+Now we have two partitions: {A} and {B,C}</pre>
+      </div>
+
+      <h3>⚖️ The CAP Trade-offs</h3>
+      <p>In the presence of a network partition, you must choose between consistency and availability:</p>
+
+      <div class="trade-off">
+        <h4>🔄 CP Systems (Consistency + Partition Tolerance)</h4>
+        <p><strong>Choice:</strong> Maintain consistency, sacrifice availability</p>
+        <p><strong>Behavior:</strong> Block or return errors during partitions to prevent inconsistent data</p>
+        <p><strong>Examples:</strong> MongoDB, Redis Cluster, Apache HBase</p>
+      </div>
+
+      <div class="trade-off">
+        <h4>🟢 AP Systems (Availability + Partition Tolerance)</h4>
+        <p><strong>Choice:</strong> Maintain availability, sacrifice consistency</p>
+        <p><strong>Behavior:</strong> Continue serving requests with potentially stale data</p>
+        <p><strong>Examples:</strong> Amazon DynamoDB, Apache Cassandra, CouchDB</p>
+      </div>
+
+      <div class="trade-off">
+        <h4>🔄 CA Systems (Consistency + Availability)</h4>
+        <p><strong>Reality:</strong> Only possible in non-distributed systems</p>
+        <p><strong>Note:</strong> True CA systems don't exist in distributed environments</p>
+        <p><strong>Examples:</strong> Traditional RDBMS in single-node deployments</p>
+      </div>
+
+      <h3>🏗️ Load Balancing</h3>
+      <p>Load balancing distributes incoming requests across multiple servers to ensure no single server becomes overwhelmed.</p>
+
+      <h4>Load Balancing Algorithms</h4>
+      <div class="code-block">
+<pre>// Round Robin
+class RoundRobinBalancer {
+  constructor(servers) {
+    this.servers = servers;
+    this.currentIndex = 0;
+  }
+
+  getNextServer() {
+    const server = this.servers[this.currentIndex];
+    this.currentIndex = (this.currentIndex + 1) % this.servers.length;
+    return server;
+  }
+}
+
+// Weighted Round Robin
+class WeightedRoundRobinBalancer {
+  constructor(servers) {
+    this.servers = servers; // [{ url: 'server1', weight: 3 }, ...]
+    this.currentWeights = servers.map(s => ({ ...s, currentWeight: 0 }));
+  }
+
+  getNextServer() {
+    let totalWeight = 0;
+    let selected = null;
+
+    for (let server of this.currentWeights) {
+      server.currentWeight += server.weight;
+      totalWeight += server.weight;
+
+      if (!selected || server.currentWeight > selected.currentWeight) {
+        selected = server;
+      }
+    }
+
+    selected.currentWeight -= totalWeight;
+    return selected;
+  }
+}
+
+// Least Connections
+class LeastConnectionsBalancer {
+  constructor(servers) {
+    this.servers = servers.map(s => ({ ...s, connections: 0 }));
+  }
+
+  getNextServer() {
+    return this.servers.reduce((min, server) => 
+      server.connections < min.connections ? server : min
+    );
+  }
+
+  incrementConnections(server) {
+    server.connections++;
+  }
+
+  decrementConnections(server) {
+    server.connections--;
+  }
+}</pre>
+      </div>
+
+      <h4>Health Checks and Failover</h4>
+      <div class="code-block">
+<pre>class AdvancedLoadBalancer {
+  constructor(servers) {
+    this.servers = servers.map(s => ({
+      ...s,
+      healthy: true,
+      consecutiveFailures: 0,
+      lastHealthCheck: Date.now()
+    }));
+    
+    this.maxFailures = 3;
+    this.healthCheckInterval = 30000; // 30 seconds
+    this.startHealthChecks();
+  }
+
+  async performHealthCheck(server) {
+    try {
+      const start = Date.now();
+      const response = await fetch(`${server.url}/health`, {
+        timeout: 5000,
+        method: 'GET'
+      });
+
+      const responseTime = Date.now() - start;
+      
+      if (response.ok && responseTime < 5000) {
+        server.healthy = true;
+        server.consecutiveFailures = 0;
+        server.responseTime = responseTime;
+      } else {
+        this.handleFailedHealthCheck(server);
+      }
+    } catch (error) {
+      this.handleFailedHealthCheck(server);
+    }
+    
+    server.lastHealthCheck = Date.now();
+  }
+
+  handleFailedHealthCheck(server) {
+    server.consecutiveFailures++;
+    
+    if (server.consecutiveFailures >= this.maxFailures) {
+      server.healthy = false;
+      console.log(`Server ${server.url} marked as unhealthy`);
+      
+      // Schedule recovery check
+      setTimeout(() => {
+        if (!server.healthy) {
+          this.performHealthCheck(server);
+        }
+      }, 60000); // Check again in 1 minute
+    }
+  }
+
+  startHealthChecks() {
+    setInterval(() => {
+      this.servers.forEach(server => {
+        this.performHealthCheck(server);
+      });
+    }, this.healthCheckInterval);
+  }
+
+  getHealthyServers() {
+    return this.servers.filter(s => s.healthy);
+  }
+}</pre>
+      </div>
+
+      <h3>💾 Caching Basics</h3>
+      <p>Caching stores frequently accessed data in fast storage to reduce latency and improve system performance.</p>
+
+      <h4>Cache Patterns</h4>
+      <div class="code-block">
+<pre>// Cache-Aside (Lazy Loading)
+class CacheAside {
+  constructor(cache, database) {
+    this.cache = cache;
+    this.database = database;
+  }
+
+  async get(key) {
+    // Check cache first
+    let value = await this.cache.get(key);
+    
+    if (value === null) {
+      // Cache miss - fetch from database
+      value = await this.database.get(key);
+      
+      if (value !== null) {
+        // Store in cache for future requests
+        await this.cache.set(key, value, { ttl: 3600 }); // 1 hour TTL
+      }
+    }
+    
+    return value;
+  }
+
+  async set(key, value) {
+    // Update database
+    await this.database.set(key, value);
+    
+    // Update cache
+    await this.cache.set(key, value, { ttl: 3600 });
+  }
+
+  async delete(key) {
+    // Remove from database
+    await this.database.delete(key);
+    
+    // Remove from cache
+    await this.cache.delete(key);
+  }
+}
+
+// Write-Through Cache
+class WriteThroughCache {
+  async set(key, value) {
+    // Write to cache and database simultaneously
+    await Promise.all([
+      this.cache.set(key, value),
+      this.database.set(key, value)
+    ]);
+  }
+}
+
+// Write-Behind (Write-Back) Cache
+class WriteBehindCache {
+  constructor() {
+    this.writeQueue = [];
+    this.flushInterval = 5000; // Flush every 5 seconds
+    this.startBackgroundFlush();
+  }
+
+  async set(key, value) {
+    // Write to cache immediately
+    await this.cache.set(key, value);
+    
+    // Queue database write
+    this.writeQueue.push({ key, value, timestamp: Date.now() });
+  }
+
+  startBackgroundFlush() {
+    setInterval(() => {
+      this.flushToDatabase();
+    }, this.flushInterval);
+  }
+
+  async flushToDatabase() {
+    const batch = [...this.writeQueue];
+    this.writeQueue = [];
+
+    for (const { key, value } of batch) {
+      try {
+        await this.database.set(key, value);
+      } catch (error) {
+        console.error(`Failed to write ${key} to database:`, error);
+        // Could implement retry logic here
+      }
+    }
+  }
+}</pre>
+      </div>
+
+      <div class="tip">
+        <strong>💡 CAP Theorem in Practice:</strong>
+        <ul>
+          <li><strong>Banking systems:</strong> Choose CP (consistency over availability)</li>
+          <li><strong>Social media:</strong> Choose AP (availability over consistency)</li>
+          <li><strong>E-commerce inventory:</strong> Often CP for stock levels</li>
+          <li><strong>User preferences:</strong> Often AP for better user experience</li>
+        </ul>
+      </div>
+
+      <h3>🎯 Real-World Examples</h3>
+
+      <h4>CP System: MongoDB</h4>
+      <div class="code-block">
+<pre>// MongoDB chooses consistency during network partitions
+// Primary-secondary replication with strong consistency
+
+Scenario: Network partition splits MongoDB replica set
+Result: 
+- Primary becomes unreachable
+- Secondary nodes cannot elect new primary (no majority)
+- Writes are blocked until partition heals
+- Reads may be served from secondaries (if configured)
+- Consistency is maintained, availability is sacrificed</pre>
+      </div>
+
+      <h4>AP System: Amazon DynamoDB</h4>
+      <div class="code-block">
+<pre>// DynamoDB chooses availability during network partitions
+// Eventually consistent with multiple availability zones
+
+Scenario: Network partition between AWS availability zones
+Result:
+- Both partitions continue serving read/write requests
+- Data may be temporarily inconsistent across partitions
+- Eventually consistency is achieved when partition heals
+- Availability is maintained, consistency is sacrificed</pre>
+      </div>
+
+      <h3>✅ Best Practices</h3>
+      <ul>
+        <li>Understand your application's consistency requirements</li>
+        <li>Design for the most likely failure scenarios</li>
+        <li>Use appropriate consistency models for different data types</li>
+        <li>Implement proper monitoring and alerting</li>
+        <li>Test your system's behavior during network partitions</li>
+        <li>Consider using different storage systems for different use cases</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Design a distributed chat application and decide how to handle the CAP trade-offs for different features: message delivery, user presence, message history, and user profiles.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://en.wikipedia.org/wiki/CAP_theorem" target="_blank">CAP Theorem - Wikipedia</a></li>
+        <li><a href="https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html" target="_blank">Please stop calling databases CP or AP</a></li>
+        <li><a href="https://codahale.com/you-cant-sacrifice-partition-tolerance/" target="_blank">You Can't Sacrifice Partition Tolerance</a></li>
+        <li><a href="https://aws.amazon.com/builders-library/" target="_blank">AWS Builders' Library</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="sql_vs_nosql.html" class="btn btn-primary">Next: Learn SQL vs NoSQL →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

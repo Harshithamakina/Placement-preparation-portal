@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mock Interview - Technical & HR</title>
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎥 Mock Interview</h1>
+      <p>Practice Technical and HR rounds with instant feedback</p>
+    </div>
+
+    <div class="interview-simulator">
+      <div style="display:flex; gap:10px; justify-content:center; margin-bottom:20px;">
+        <button class="nav-tab active" id="tabTech">Technical Round</button>
+        <button class="nav-tab" id="tabHr">HR Round</button>
+      </div>
+
+      <div id="roundBanner" style="text-align:center; margin-bottom:10px; font-weight:bold;"></div>
+
+      <div class="interview-question">
+        <h3 id="questionTitle"></h3>
+        <p id="questionText"></p>
+      </div>
+
+      <div id="qaBlock">
+        <textarea id="answerArea" placeholder="Type your answer here..." rows="5" style="width:100%; padding:10px; margin-top:10px;"></textarea>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:10px;">
+          <button class="btn btn-success" id="submitBtn">Submit Answer</button>
+          <button class="btn btn-primary" id="nextBtn" style="display:none;">Next Question ▶</button>
+        </div>
+      </div>
+
+      <div id="feedback" style="display:none; margin-top:15px; background:#ecf0f1; padding:10px; border-radius:8px;">
+        <div id="formattedOutput"></div>
+      </div>
+
+      <div id="completion" style="display:none; text-align:center; margin-top:20px;">
+        <h3>🎉 Round Completed</h3>
+        <p id="completionText"></p>
+        <button class="btn btn-primary" id="startHrBtn" style="display:none;">Start HR Round</button>
+        <button class="btn btn-primary" onclick="window.location.href='index.html'">Back to Home</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Data ---
+    const technicalQuestions = [
+      {
+        question: "What is the time complexity of binary search on a sorted array?",
+        requiredKeywords: ["log", "n"],
+        correctAnswer: "O(log n)",
+        skill: 'DSA'
+      },
+      {
+        question: "Explain the differences between stack and queue.",
+        requiredKeywords: ["lifo", "fifo"],
+        correctAnswer: "Stack is LIFO (push/pop); Queue is FIFO (enqueue/dequeue).",
+        skill: 'DSA'
+      },
+      {
+        question: "What is a primary key in a relational database?",
+        requiredKeywords: ["unique", "identifier"],
+        correctAnswer: "A unique identifier for each row; cannot be NULL and must be unique.",
+        skill: 'DBMS'
+      },
+      {
+        question: "In OS, what is a process vs a thread?",
+        requiredKeywords: ["process", "thread", "lightweight"],
+        correctAnswer: "A process is an independent program with its own memory; a thread is a lightweight unit of execution within a process sharing memory.",
+        skill: 'OS'
+      },
+      {
+        question: "What is the difference between HTTP and HTTPS?",
+        requiredKeywords: ["tls", "ssl", "encryption"],
+        correctAnswer: "HTTPS uses TLS/SSL to encrypt data in transit; HTTP is unencrypted.",
+        skill: 'Networking'
+      }
+    ];
+
+    const hrQuestions = [
+      { question: "Tell me about yourself.", skill: 'Behavioral' },
+      { question: "Why do you want to work here?", skill: 'Behavioral' },
+      { question: "What are your strengths and weaknesses?", skill: 'Behavioral' },
+      { question: "Describe a challenge you faced and how you handled it.", skill: 'Behavioral' },
+      { question: "Where do you see yourself in 5 years?", skill: 'Behavioral' }
+    ];
+    function updateProgress(skill, correct) {
+      const key = 'progressBySkill';
+      const data = JSON.parse(localStorage.getItem(key) || '{}');
+      if (!data[skill]) data[skill] = { attempts: 0, correct: 0 };
+      data[skill].attempts += 1;
+      if (correct) data[skill].correct += 1;
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+
+
+    // --- State ---
+    let round = "technical"; // "technical" then "hr"
+    let index = 0;
+
+    // --- Elements ---
+    const tabTech = document.getElementById('tabTech');
+    const tabHr = document.getElementById('tabHr');
+    const roundBanner = document.getElementById('roundBanner');
+    const questionTitle = document.getElementById('questionTitle');
+    const questionText = document.getElementById('questionText');
+    const answerArea = document.getElementById('answerArea');
+    const submitBtn = document.getElementById('submitBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const feedback = document.getElementById('feedback');
+    const formattedOutput = document.getElementById('formattedOutput');
+    const completion = document.getElementById('completion');
+    const completionText = document.getElementById('completionText');
+    const startHrBtn = document.getElementById('startHrBtn');
+
+    // Disable manual switching; enforce order Technical -> HR
+    tabTech.onclick = () => {};
+    tabHr.onclick = () => {};
+
+    function toSentenceCase(text) {
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function showQuestion() {
+      const total = round === 'technical' ? technicalQuestions.length : hrQuestions.length;
+      questionTitle.innerText = `Question ${index + 1} of ${total}`;
+      questionText.innerText = round === 'technical' ? technicalQuestions[index].question : hrQuestions[index].question;
+      roundBanner.innerText = round === 'technical' ? 'Technical Round' : 'HR Round';
+      answerArea.value = '';
+      feedback.style.display = 'none';
+      nextBtn.style.display = 'none';
+      submitBtn.disabled = false;
+      answerArea.disabled = false;
+      completion.style.display = 'none';
+
+      // Tabs visual state
+      if (round === 'technical') {
+        tabTech.classList.add('active');
+        tabHr.classList.remove('active');
+      } else {
+        tabTech.classList.remove('active');
+        tabHr.classList.add('active');
+      }
+    }
+
+    function keywordMatch(userText, keywords) {
+      const txt = userText.toLowerCase();
+      return keywords.every(k => txt.includes(k));
+    }
+
+    function evaluateTechnicalAnswer(answer) {
+      const q = technicalQuestions[index];
+      const isCorrect = keywordMatch(answer, q.requiredKeywords);
+      const feedbackText = isCorrect ? `Correct ✅` : `Incorrect ❌. Correct answer: ${q.correctAnswer}`;
+      return { isCorrect, feedbackText, correctAnswer: q.correctAnswer };
+    }
+
+    function evaluateHrAnswer(answer) {
+      const lengthScore = answer.trim().split(/\s+/).length;
+      const hasWhy = /why|because|impact|value/i.test(answer);
+      const hasI = /\bI\b/i.test(answer);
+      const hasStructure = /situation|task|action|result/i.test(answer) || /strength|weakness/i.test(answer) || /team|learn|growth/i.test(answer);
+
+      let verdict = 'Needs Improvement';
+      let suggestion = 'Be specific, structured (e.g., STAR), and align to the role/company.';
+
+      if (lengthScore >= 30 && hasStructure && hasI) {
+        verdict = 'Good';
+        suggestion = 'Clear and relevant. You can tighten phrasing and quantify outcomes.';
+      } else if (lengthScore >= 15 && (hasWhy || hasStructure)) {
+        verdict = 'Needs Improvement';
+        suggestion = 'Add concrete examples, metrics, and align strengths to the role/team.';
+      } else {
+        verdict = 'Needs Improvement';
+        suggestion = 'Expand your answer with relevant experiences and a clear structure.';
+      }
+
+      const feedbackText = `${verdict} — ${suggestion}`;
+      return { verdict, feedbackText };
+    }
+
+    function renderOutput(question, userAnswer, feedbackText) {
+      const html = `
+        <div>
+          <p><strong>Question:</strong> “${question}”</p>
+          <p><strong>User Answer:</strong> “${userAnswer}”</p>
+          <p><strong>Feedback:</strong> “${feedbackText}”</p>
+        </div>
+      `;
+      formattedOutput.innerHTML = html;
+    }
+
+    function onSubmit() {
+      const userAnswer = answerArea.value.trim();
+      if (userAnswer === '') {
+        alert('Please type your answer before submitting.');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      answerArea.disabled = true;
+
+      let feedbackText = '';
+      let correctFlag = false;
+      if (round === 'technical') {
+        const res = evaluateTechnicalAnswer(userAnswer);
+        feedbackText = res.feedbackText;
+        correctFlag = /Correct/.test(res.feedbackText);
+        updateProgress(technicalQuestions[index].skill || 'Technical', correctFlag);
+      } else {
+        const res = evaluateHrAnswer(userAnswer);
+        feedbackText = res.feedbackText;
+        // For HR we count as correct if verdict is Good
+        correctFlag = /^Good/.test(res.feedbackText);
+        updateProgress(hrQuestions[index].skill || 'Behavioral', correctFlag);
+      }
+
+      const question = round === 'technical' ? technicalQuestions[index].question : hrQuestions[index].question;
+      renderOutput(question, userAnswer, feedbackText);
+      feedback.style.display = 'block';
+      nextBtn.style.display = 'inline-block';
+    }
+
+    function onNext() {
+      const lastIndex = (round === 'technical' ? technicalQuestions : hrQuestions).length - 1;
+      if (index < lastIndex) {
+        index += 1;
+        showQuestion();
+      } else {
+        // Round completed
+        document.getElementById('qaBlock').style.display = 'none';
+        feedback.style.display = 'none';
+        completion.style.display = 'block';
+        if (round === 'technical') {
+          completionText.innerText = 'Great work on the Technical Round!';
+          startHrBtn.style.display = 'inline-block';
+        } else {
+          completionText.innerText = 'You have completed both rounds. Well done!';
+          startHrBtn.style.display = 'none';
+        }
+      }
+    }
+
+    function startHrRound() {
+      round = 'hr';
+      index = 0;
+      document.getElementById('qaBlock').style.display = 'block';
+      completion.style.display = 'none';
+      showQuestion();
+    }
+
+    // Wire up
+    submitBtn.addEventListener('click', onSubmit);
+    nextBtn.addEventListener('click', onNext);
+    startHrBtn.addEventListener('click', startHrRound);
+
+    // Initialize - always start with Technical first
+    showQuestion();
+  </script>
+  <script src="search.js"></script>
+</body>
+</html>
+
+

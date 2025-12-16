@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Full Stack Quiz</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f9ff; }
+    .container { width: 80%; margin: auto; padding: 20px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .question { margin-bottom: 15px; background: #ffffff; padding: 15px; border-radius: 8px; }
+    .btn { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+    .btn:hover { background: #0056b3; }
+    .result { font-weight: bold; margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Full Stack Web Development Quiz</h1>
+      <p>Test your knowledge across frontend, backend, and deployment concepts. Answer all 10 questions below:</p>
+    </div>
+
+    <form id="quizForm">
+      <div class="question">
+        <p>1. Which HTTP method is used to update a resource completely in RESTful APIs?</p>
+        <input type="radio" name="q1" value="A"> GET<br>
+        <input type="radio" name="q1" value="B"> POST<br>
+        <input type="radio" name="q1" value="C"> PUT<br>
+        <input type="radio" name="q1" value="D"> PATCH<br>
+      </div>
+
+      <div class="question">
+        <p>2. What is the main purpose of a Docker container?</p>
+        <input type="radio" name="q2" value="A"> To provide a graphical user interface<br>
+        <input type="radio" name="q2" value="B"> To package applications and dependencies in isolated environments<br>
+        <input type="radio" name="q2" value="C"> To manage database connections<br>
+        <input type="radio" name="q2" value="D"> To handle user authentication<br>
+      </div>
+
+      <div class="question">
+        <p>3. Which CSS layout method is best for creating responsive grid layouts?</p>
+        <input type="radio" name="q3" value="A"> Float<br>
+        <input type="radio" name="q3" value="B"> Position absolute<br>
+        <input type="radio" name="q3" value="C"> CSS Grid<br>
+        <input type="radio" name="q3" value="D"> Display table<br>
+      </div>
+
+      <div class="question">
+        <p>4. What does CSRF stand for in web security?</p>
+        <input type="radio" name="q4" value="A"> Cross-Site Request Forgery<br>
+        <input type="radio" name="q4" value="B"> Client-Side Request Format<br>
+        <input type="radio" name="q4" value="C"> Cascading Style Request Function<br>
+        <input type="radio" name="q4" value="D"> Cross-Server Resource Framework<br>
+      </div>
+
+      <div class="question">
+        <p>5. In React, what is the purpose of useEffect hook?</p>
+        <input type="radio" name="q5" value="A"> To manage component state<br>
+        <input type="radio" name="q5" value="B"> To handle side effects and lifecycle events<br>
+        <input type="radio" name="q5" value="C"> To create context providers<br>
+        <input type="radio" name="q5" value="D"> To validate props<br>
+      </div>
+
+      <div class="question">
+        <p>6. Which Git command is used to create and switch to a new branch simultaneously?</p>
+        <input type="radio" name="q6" value="A"> git branch new-branch<br>
+        <input type="radio" name="q6" value="B"> git checkout new-branch<br>
+        <input type="radio" name="q6" value="C"> git checkout -b new-branch<br>
+        <input type="radio" name="q6" value="D"> git switch new-branch<br>
+      </div>
+
+      <div class="question">
+        <p>7. What is the main advantage of using TypeScript over JavaScript?</p>
+        <input type="radio" name="q7" value="A"> Faster execution speed<br>
+        <input type="radio" name="q7" value="B"> Static type checking and better IDE support<br>
+        <input type="radio" name="q7" value="C"> Smaller file sizes<br>
+        <input type="radio" name="q7" value="D"> Built-in database connectivity<br>
+      </div>
+
+      <div class="question">
+        <p>8. In microservices architecture, what is an API Gateway responsible for?</p>
+        <input type="radio" name="q8" value="A"> Storing user data<br>
+        <input type="radio" name="q8" value="B"> Managing database connections<br>
+        <input type="radio" name="q8" value="C"> Routing requests to appropriate microservices<br>
+        <input type="radio" name="q8" value="D"> Compiling source code<br>
+      </div>
+
+      <div class="question">
+        <p>9. Which database type is most suitable for storing structured, relational data?</p>
+        <input type="radio" name="q9" value="A"> MongoDB<br>
+        <input type="radio" name="q9" value="B"> Redis<br>
+        <input type="radio" name="q9" value="C"> PostgreSQL<br>
+        <input type="radio" name="q9" value="D"> Elasticsearch<br>
+      </div>
+
+      <div class="question">
+        <p>10. What is the primary benefit of CI/CD pipelines in software development?</p>
+        <input type="radio" name="q10" value="A"> Reducing server costs<br>
+        <input type="radio" name="q10" value="B"> Automating testing, building, and deployment processes<br>
+        <input type="radio" name="q10" value="C"> Improving user interface design<br>
+        <input type="radio" name="q10" value="D"> Managing user permissions<br>
+      </div>
+
+      <button type="button" class="btn" onclick="checkAnswers()">Submit Quiz</button>
+    </form>
+
+    <p class="result" id="result"></p>
+    
+    <div style="margin-top: 30px; text-align: center;">
+      <a href="fullstack_overview.html" style="color: #007bff; text-decoration: none;">📖 View Full Stack Overview</a>
+    </div>
+  </div>
+
+  <script>
+    const answers = { 
+      q1: "C", // PUT is used for complete updates
+      q2: "B", // Docker containers package applications and dependencies
+      q3: "C", // CSS Grid is best for responsive grid layouts
+      q4: "A", // Cross-Site Request Forgery
+      q5: "B", // useEffect handles side effects and lifecycle events
+      q6: "C", // git checkout -b creates and switches to new branch
+      q7: "B", // TypeScript provides static type checking
+      q8: "C", // API Gateway routes requests to microservices
+      q9: "C", // PostgreSQL is a relational database for structured data
+      q10: "B" // CI/CD automates testing, building, and deployment
+    };
+
+    function checkAnswers() {
+      let score = 0;
+      const totalQuestions = Object.keys(answers).length;
+      
+      for (let q in answers) {
+        let selected = document.querySelector(`input[name=${q}]:checked`);
+        if (selected && selected.value === answers[q]) {
+          score++;
+        }
+      }
+      
+      const percentage = Math.round((score / totalQuestions) * 100);
+      let message = `You scored ${score} / ${totalQuestions} (${percentage}%)`;
+      
+      if (percentage >= 80) {
+        message += " 🎉 Excellent! You have a strong understanding of full stack concepts!";
+      } else if (percentage >= 60) {
+        message += " 👍 Good job! Review the areas you missed and keep learning!";
+      } else {
+        message += " 📚 Keep studying! Review the full stack topics and try again.";
+      }
+      
+      document.getElementById("result").innerHTML = message;
+      
+      // Scroll to result
+      document.getElementById("result").scrollIntoView({ behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>

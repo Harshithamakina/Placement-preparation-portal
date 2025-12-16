@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>String Manipulation - DSA Learning</title>
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    .content { background: white; margin: 20px 0; padding: 30px; border-radius: 15px; }
+    .code-block { background: #f4f4f4; padding: 15px; border-radius: 8px; margin: 15px 0; overflow-x: auto; }
+    .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; }
+    .tip { background: #d1ecf1; border-left: 4px solid #bee5eb; padding: 15px; margin: 15px 0; border-radius: 4px; }
+    .string-pattern { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #28a745; }
+    .algorithm-explanation { background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 15px 0; }
+    .comparison-table { background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    h3 { color: #2c3e50; margin-top: 30px; }
+    .nav-link { color: #007bff; text-decoration: none; margin-right: 15px; }
+    .nav-link:hover { text-decoration: underline; }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    .pros, .cons { padding: 15px; border-radius: 8px; }
+    .pros { background: #d4edda; border-left: 4px solid #28a745; }
+    .cons { background: #f8d7da; border-left: 4px solid #dc3545; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔹 String Manipulation</h1>
+      <p>Master string processing and pattern matching algorithms</p>
+      <div style="margin-top: 15px;">
+        <a href="sliding_window.html" class="nav-link">← Previous: Sliding Window</a>
+        <a href="arrays_quiz.html" class="nav-link">Next: Arrays Quiz →</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <h2>🎯 String Manipulation Overview</h2>
+      <p>String manipulation is a fundamental skill in programming that involves processing, analyzing, and transforming text data. It's essential for solving coding challenges, handling user input, and building text processing applications.</p>
+
+      <div class="algorithm-explanation">
+        <h4>📊 Common String Operations</h4>
+        <ul>
+          <li><strong>Basic Operations:</strong> Concatenation, substring extraction, length calculation</li>
+          <li><strong>Search Operations:</strong> Pattern matching, character finding, index operations</li>
+          <li><strong>Transformation:</strong> Case conversion, trimming, replacement</li>
+          <li><strong>Validation:</strong> Palindrome checking, format validation</li>
+          <li><strong>Parsing:</strong> Tokenization, splitting, parsing structured data</li>
+          <li><strong>Advanced:</strong> Regular expressions, string algorithms (KMP, Rabin-Karp)</li>
+      </ul>
+      </div>
+
+      <h3>🏗️ Basic String Operations</h3>
+      <p>Fundamental string operations and their implementations.</p>
+
+      <div class="string-pattern">
+        <h4>String Reversal and Palindrome</h4>
+        <div class="code-block">
+<pre>// String Reversal
+string reverseString(string s) {
+    int left = 0;
+    int right = s.length() - 1;
+    
+    while (left < right) {
+        swap(s[left], s[right]);
+        left++;
+        right--;
+    }
+    
+    return s;
+}
+
+// Palindrome Check
+bool isPalindrome(string s) {
+    int left = 0;
+    int right = s.length() - 1;
+    
+    while (left < right) {
+        // Skip non-alphanumeric characters
+        while (left < right && !isalnum(s[left])) {
+            left++;
+        }
+        while (left < right && !isalnum(s[right])) {
+            right--;
+        }
+        
+        // Compare characters (case-insensitive)
+        if (tolower(s[left]) != tolower(s[right])) {
+            return false;
+        }
+        
+        left++;
+        right--;
+    }
+    
+    return true;
+}
+
+// Valid Palindrome II (can delete at most one character)
+bool validPalindrome(string s) {
+    int left = 0;
+    int right = s.length() - 1;
+    
+    while (left < right) {
+        if (s[left] != s[right]) {
+            // Try deleting left character
+            string temp1 = s.substr(0, left) + s.substr(left + 1);
+            // Try deleting right character
+            string temp2 = s.substr(0, right) + s.substr(right + 1);
+            
+            return isPalindrome(temp1) || isPalindrome(temp2);
+        }
+        left++;
+        right--;
+    }
+    
+    return true;
+}
+
+// Java implementation
+public class StringBasics {
+    public String reverseString(String s) {
+        char[] chars = s.toCharArray();
+        int left = 0;
+        int right = chars.length - 1;
+        
+        while (left < right) {
+            char temp = chars[left];
+            chars[left] = chars[right];
+            chars[right] = temp;
+            left++;
+            right--;
+        }
+        
+        return new String(chars);
+    }
+    
+    public boolean isPalindrome(String s) {
+        int left = 0;
+        int right = s.length() - 1;
+        
+        while (left < right) {
+            while (left < right && !Character.isLetterOrDigit(s.charAt(left))) {
+                left++;
+            }
+            while (left < right && !Character.isLetterOrDigit(s.charAt(right))) {
+                right--;
+            }
+            
+            if (Character.toLowerCase(s.charAt(left)) != 
+                Character.toLowerCase(s.charAt(right))) {
+                return false;
+            }
+            
+            left++;
+            right--;
+        }
+        
+        return true;
+    }
+}
+
+// Python implementation
+def reverse_string(s):
+    return s[::-1]
+
+def is_palindrome(s):
+    left, right = 0, len(s) - 1
+    
+    while left < right:
+        while left < right and not s[left].isalnum():
+            left += 1
+        while left < right and not s[right].isalnum():
+            right -= 1
+        
+        if s[left].lower() != s[right].lower():
+            return False
+        
+        left += 1
+        right -= 1
+    
+    return True</pre>
+        </div>
+      </div>
+
+      <div class="string-pattern">
+        <h4>String Searching and Pattern Matching</h4>
+        <div class="code-block">
+<pre>// Brute Force String Matching
+int bruteForceSearch(string text, string pattern) {
+    int n = text.length();
+    int m = pattern.length();
+    
+    for (int i = 0; i <= n - m; i++) {
+        int j;
+        for (j = 0; j < m; j++) {
+            if (text[i + j] != pattern[j]) {
+                break;
+            }
+        }
+        if (j == m) {
+            return i; // Pattern found at index i
+        }
+    }
+    
+    return -1; // Pattern not found
+}
+
+// KMP (Knuth-Morris-Pratt) Algorithm
+vector<int> computeLPS(string pattern) {
+    int m = pattern.length();
+    vector<int> lps(m, 0);
+    int len = 0;
+    int i = 1;
+    
+    while (i < m) {
+        if (pattern[i] == pattern[len]) {
+            len++;
+            lps[i] = len;
+            i++;
+        } else {
+            if (len != 0) {
+                len = lps[len - 1];
+            } else {
+                lps[i] = 0;
+                i++;
+            }
+        }
+    }
+    
+    return lps;
+}
+
+int kmpSearch(string text, string pattern) {
+    int n = text.length();
+    int m = pattern.length();
+    
+    vector<int> lps = computeLPS(pattern);
+    
+    int i = 0; // Index for text
+    int j = 0; // Index for pattern
+    
+    while (i < n) {
+        if (pattern[j] == text[i]) {
+            i++;
+            j++;
+        }
+        
+        if (j == m) {
+            return i - j; // Pattern found
+        } else if (i < n && pattern[j] != text[i]) {
+            if (j != 0) {
+                j = lps[j - 1];
+            } else {
+                i++;
+            }
+        }
+    }
+    
+    return -1; // Pattern not found
+}
+
+// Rabin-Karp Algorithm (Rolling Hash)
+int rabinKarpSearch(string text, string pattern) {
+    int n = text.length();
+    int m = pattern.length();
+    
+    if (m > n) return -1;
+    
+    const int base = 256;
+    const int mod = 1000000007;
+    
+    // Calculate hash of pattern and first window of text
+    int patternHash = 0;
+    int textHash = 0;
+    int h = 1;
+    
+    // Calculate h = base^(m-1) % mod
+    for (int i = 0; i < m - 1; i++) {
+        h = (h * base) % mod;
+    }
+    
+    // Calculate initial hashes
+    for (int i = 0; i < m; i++) {
+        patternHash = (base * patternHash + pattern[i]) % mod;
+        textHash = (base * textHash + text[i]) % mod;
+    }
+    
+    // Slide the pattern over text
+    for (int i = 0; i <= n - m; i++) {
+        if (patternHash == textHash) {
+            // Check if characters match
+            int j;
+            for (j = 0; j < m; j++) {
+                if (text[i + j] != pattern[j]) {
+                    break;
+                }
+            }
+            if (j == m) {
+                return i; // Pattern found
+            }
+        }
+        
+        // Calculate hash for next window
+        if (i < n - m) {
+            textHash = (base * (textHash - text[i] * h) + text[i + m]) % mod;
+            if (textHash < 0) {
+                textHash += mod;
+            }
+        }
+    }
+    
+    return -1; // Pattern not found
+}
+
+// Java implementation
+public class StringSearching {
+    public int bruteForceSearch(String text, String pattern) {
+        int n = text.length();
+        int m = pattern.length();
+        
+        for (int i = 0; i <= n - m; i++) {
+            int j;
+            for (j = 0; j < m; j++) {
+                if (text.charAt(i + j) != pattern.charAt(j)) {
+        break;
+    }
+            }
+            if (j == m) {
+                return i;
+            }
+        }
+        
+        return -1;
+    }
+    
+    public int[] computeLPS(String pattern) {
+        int m = pattern.length();
+        int[] lps = new int[m];
+        int len = 0;
+        int i = 1;
+        
+        while (i < m) {
+            if (pattern.charAt(i) == pattern.charAt(len)) {
+                len++;
+                lps[i] = len;
+                i++;
+            } else {
+                if (len != 0) {
+                    len = lps[len - 1];
+                } else {
+                    lps[i] = 0;
+                    i++;
+                }
+            }
+        }
+        
+        return lps;
+    }
+}</pre>
+        </div>
+      </div>
+
+      <div class="string-pattern">
+        <h4>String Transformation and Processing</h4>
+        <div class="code-block">
+<pre>// Reverse Words in String
+string reverseWords(string s) {
+    // Remove extra spaces
+    int slow = 0;
+    for (int fast = 0; fast < s.length(); fast++) {
+        if (s[fast] != ' ' || (slow > 0 && s[slow - 1] != ' ')) {
+            s[slow] = s[fast];
+            slow++;
+        }
+    }
+    
+    // Remove trailing space
+    if (slow > 0 && s[slow - 1] == ' ') {
+        slow--;
+    }
+    s.resize(slow);
+    
+    // Reverse entire string
+    reverse(s.begin(), s.end());
+    
+    // Reverse each word
+    int start = 0;
+    for (int end = 0; end <= s.length(); end++) {
+        if (end == s.length() || s[end] == ' ') {
+            reverse(s.begin() + start, s.begin() + end);
+            start = end + 1;
+        }
+    }
+    
+    return s;
+}
+
+// String Compression
+string compressString(string s) {
+    if (s.empty()) return s;
+    
+    string result = "";
+    int count = 1;
+    
+    for (int i = 1; i < s.length(); i++) {
+        if (s[i] == s[i - 1]) {
+            count++;
+        } else {
+            result += s[i - 1] + to_string(count);
+            count = 1;
+        }
+    }
+    
+    result += s.back() + to_string(count);
+    
+    return result.length() < s.length() ? result : s;
+}
+
+// Valid Parentheses
+bool isValidParentheses(string s) {
+    stack<char> st;
+    unordered_map<char, char> mapping = {
+        {')', '('},
+        {'}', '{'},
+        {']', '['}
+    };
+    
+    for (char c : s) {
+        if (mapping.count(c)) {
+            // Closing bracket
+            if (st.empty() || st.top() != mapping[c]) {
+                return false;
+            }
+            st.pop();
+        } else {
+            // Opening bracket
+            st.push(c);
+        }
+    }
+    
+    return st.empty();
+}
+
+// Longest Common Prefix
+string longestCommonPrefix(vector<string>& strs) {
+    if (strs.empty()) return "";
+    
+    string prefix = strs[0];
+    
+    for (int i = 1; i < strs.size(); i++) {
+        while (strs[i].find(prefix) != 0) {
+            prefix = prefix.substr(0, prefix.length() - 1);
+            if (prefix.empty()) return "";
+        }
+    }
+    
+    return prefix;
+}
+
+// Group Anagrams
+vector<vector<string>> groupAnagrams(vector<string>& strs) {
+    unordered_map<string, vector<string>> groups;
+    
+    for (string str : strs) {
+        string key = str;
+        sort(key.begin(), key.end());
+        groups[key].push_back(str);
+    }
+    
+    vector<vector<string>> result;
+    for (auto& pair : groups) {
+        result.push_back(pair.second);
+    }
+    
+    return result;
+}
+
+// Python implementation
+def reverse_words(s):
+    words = s.split()
+    return ' '.join(reversed(words))
+
+def compress_string(s):
+    if not s:
+        return s
+    
+    result = []
+    count = 1
+    
+    for i in range(1, len(s)):
+        if s[i] == s[i-1]:
+            count += 1
+        else:
+            result.append(s[i-1] + str(count))
+            count = 1
+    
+    result.append(s[-1] + str(count))
+    compressed = ''.join(result)
+    
+    return compressed if len(compressed) < len(s) else s
+
+def is_valid_parentheses(s):
+    stack = []
+    mapping = {')': '(', '}': '{', ']': '['}
+    
+    for char in s:
+        if char in mapping:
+            if not stack or stack.pop() != mapping[char]:
+                return False
+        else:
+            stack.append(char)
+    
+    return len(stack) == 0
+
+def longest_common_prefix(strs):
+    if not strs:
+        return ""
+    
+    prefix = strs[0]
+    
+    for i in range(1, len(strs)):
+        while strs[i].find(prefix) != 0:
+            prefix = prefix[:-1]
+            if not prefix:
+                return ""
+    
+    return prefix</pre>
+        </div>
+      </div>
+
+      <h3>🔍 Advanced String Algorithms</h3>
+
+      <div class="string-pattern">
+        <h4>String Matching and Substring Problems</h4>
+        <div class="code-block">
+<pre>// Longest Substring Without Repeating Characters
+int lengthOfLongestSubstring(string s) {
+    unordered_set<char> charSet;
+    int left = 0;
+    int maxLength = 0;
+    
+    for (int right = 0; right < s.length(); right++) {
+        while (charSet.count(s[right])) {
+            charSet.erase(s[left]);
+            left++;
+        }
+        
+        charSet.insert(s[right]);
+        maxLength = max(maxLength, right - left + 1);
+    }
+    
+    return maxLength;
+}
+
+// Minimum Window Substring
+string minWindow(string s, string t) {
+    unordered_map<char, int> charCount;
+    
+    // Count characters in t
+    for (char c : t) {
+        charCount[c]++;
+    }
+    
+    int left = 0;
+    int minLen = INT_MAX;
+    int minStart = 0;
+    int count = t.length();
+    
+    for (int right = 0; right < s.length(); right++) {
+        if (charCount[s[right]] > 0) {
+            count--;
+        }
+        charCount[s[right]]--;
+        
+        while (count == 0) {
+            if (right - left + 1 < minLen) {
+                minLen = right - left + 1;
+                minStart = left;
+            }
+            
+            charCount[s[left]]++;
+            if (charCount[s[left]] > 0) {
+                count++;
+            }
+            left++;
+        }
+    }
+    
+    return minLen == INT_MAX ? "" : s.substr(minStart, minLen);
+}
+
+// Find All Anagrams in a String
+vector<int> findAnagrams(string s, string p) {
+    vector<int> result;
+    if (s.length() < p.length()) return result;
+    
+    unordered_map<char, int> charCount;
+    
+    for (char c : p) {
+        charCount[c]++;
+    }
+    
+    int left = 0;
+    int count = p.length();
+    
+    for (int right = 0; right < s.length(); right++) {
+        if (charCount[s[right]] > 0) {
+            count--;
+        }
+        charCount[s[right]]--;
+        
+        if (count == 0) {
+            result.push_back(left);
+        }
+        
+        if (right - left + 1 == p.length()) {
+            if (charCount[s[left]] >= 0) {
+                count++;
+            }
+            charCount[s[left]]++;
+            left++;
+        }
+    }
+    
+    return result;
+}
+
+// Edit Distance (Levenshtein Distance)
+int editDistance(string word1, string word2) {
+    int m = word1.length();
+    int n = word2.length();
+    
+    vector<vector<int>> dp(m + 1, vector<int>(n + 1, 0));
+    
+    // Initialize base cases
+    for (int i = 0; i <= m; i++) {
+        dp[i][0] = i;
+    }
+    for (int j = 0; j <= n; j++) {
+        dp[0][j] = j;
+    }
+    
+    // Fill the DP table
+    for (int i = 1; i <= m; i++) {
+        for (int j = 1; j <= n; j++) {
+            if (word1[i - 1] == word2[j - 1]) {
+                dp[i][j] = dp[i - 1][j - 1];
+            } else {
+                dp[i][j] = 1 + min({
+                    dp[i - 1][j],     // Delete
+                    dp[i][j - 1],     // Insert
+                    dp[i - 1][j - 1]  // Replace
+                });
+            }
+        }
+    }
+    
+    return dp[m][n];
+}
+
+// Longest Palindromic Substring
+string longestPalindrome(string s) {
+    if (s.empty()) return "";
+    
+    int start = 0;
+    int maxLen = 1;
+    
+    for (int i = 0; i < s.length(); i++) {
+        // Check for odd length palindromes
+        int left = i;
+        int right = i;
+        while (left >= 0 && right < s.length() && s[left] == s[right]) {
+            if (right - left + 1 > maxLen) {
+                start = left;
+                maxLen = right - left + 1;
+            }
+            left--;
+            right++;
+        }
+        
+        // Check for even length palindromes
+        left = i;
+        right = i + 1;
+        while (left >= 0 && right < s.length() && s[left] == s[right]) {
+            if (right - left + 1 > maxLen) {
+                start = left;
+                maxLen = right - left + 1;
+            }
+            left--;
+            right++;
+        }
+    }
+    
+    return s.substr(start, maxLen);
+}
+
+// Java implementation
+public class AdvancedStringAlgorithms {
+    public int lengthOfLongestSubstring(String s) {
+        Set<Character> charSet = new HashSet<>();
+        int left = 0;
+        int maxLength = 0;
+        
+        for (int right = 0; right < s.length(); right++) {
+            while (charSet.contains(s.charAt(right))) {
+                charSet.remove(s.charAt(left));
+                left++;
+            }
+            
+            charSet.add(s.charAt(right));
+            maxLength = Math.max(maxLength, right - left + 1);
+        }
+        
+        return maxLength;
+    }
+    
+    public int editDistance(String word1, String word2) {
+        int m = word1.length();
+        int n = word2.length();
+        
+        int[][] dp = new int[m + 1][n + 1];
+        
+        for (int i = 0; i <= m; i++) {
+            dp[i][0] = i;
+        }
+        for (int j = 0; j <= n; j++) {
+            dp[0][j] = j;
+        }
+        
+        for (int i = 1; i <= m; i++) {
+            for (int j = 1; j <= n; j++) {
+                if (word1.charAt(i - 1) == word2.charAt(j - 1)) {
+                    dp[i][j] = dp[i - 1][j - 1];
+                } else {
+                    dp[i][j] = 1 + Math.min(
+                        Math.min(dp[i - 1][j], dp[i][j - 1]),
+                        dp[i - 1][j - 1]
+                    );
+                }
+            }
+        }
+        
+        return dp[m][n];
+    }
+}</pre>
+        </div>
+      </div>
+
+      <h3>📊 Time and Space Complexity</h3>
+
+      <div class="comparison-table">
+        <h4>String Algorithm Complexity</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f8f9fa;">
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Algorithm</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Time Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Space Complexity</th>
+              <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Brute Force Search</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n*m)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">n = text length, m = pattern length</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>KMP Algorithm</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n + m)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(m)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Preprocessing + searching</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Rabin-Karp</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n + m)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Average case, worst case O(n*m)</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Longest Substring</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(min(m,n))</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">m = charset size</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Edit Distance</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(m*n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(m*n)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Can be optimized to O(min(m,n))</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ddd; padding: 12px;"><strong>Longest Palindrome</strong></td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(n²)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">O(1)</td>
+              <td style="border: 1px solid #ddd; padding: 12px;">Expand around centers</td>
+            </tr>
+          </tbody>
+        </table>
+    </div>
+
+      <h3>⚡ Optimization Techniques</h3>
+
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>✅ String Manipulation Advantages</h4>
+          <ul>
+            <li><strong>Versatile:</strong> Applicable to many problem domains</li>
+            <li><strong>Efficient Algorithms:</strong> KMP, Rabin-Karp for pattern matching</li>
+            <li><strong>Memory Efficient:</strong> Many algorithms use O(1) or O(n) space</li>
+            <li><strong>Well-Studied:</strong> Extensive research and optimization</li>
+            <li><strong>Practical:</strong> Directly applicable to real-world problems</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>❌ Challenges</h4>
+          <ul>
+            <li><strong>Complexity:</strong> Some algorithms are complex to implement</li>
+            <li><strong>Edge Cases:</strong> Many boundary conditions to handle</li>
+            <li><strong>Character Encoding:</strong> Unicode and special characters</li>
+            <li><strong>Performance:</strong> String operations can be expensive</li>
+            <li><strong>Memory Overhead:</strong> String objects have overhead</li>
+          </ul>
+    </div>
+  </div>
+
+      <div class="string-pattern">
+        <h4>Common Pitfalls and Solutions</h4>
+        <div class="code-block">
+<pre>// Common Mistake: Not handling empty strings
+// WRONG: No null/empty check
+string wrongReverse(string s) {
+    return string(s.rbegin(), s.rend());
+}
+
+// CORRECT: Handle edge cases
+string correctReverse(string s) {
+    if (s.empty()) return s;
+    return string(s.rbegin(), s.rend());
+}
+
+// Common Mistake: Off-by-one errors in string indexing
+// WRONG: Incorrect boundary checking
+bool wrongPalindrome(string s) {
+    for (int i = 0; i < s.length(); i++) {
+        if (s[i] != s[s.length() - i]) { // Wrong: should be s.length() - 1 - i
+            return false;
+        }
+    }
+    return true;
+}
+
+// CORRECT: Proper boundary checking
+bool correctPalindrome(string s) {
+    int left = 0;
+    int right = s.length() - 1;
+    
+    while (left < right) {
+        if (s[left] != s[right]) {
+            return false;
+        }
+        left++;
+        right--;
+    }
+    return true;
+}
+
+// Common Mistake: Not handling case sensitivity
+// WRONG: Case-sensitive comparison
+bool wrongAnagram(string s1, string s2) {
+    sort(s1.begin(), s1.end());
+    sort(s2.begin(), s2.end());
+    return s1 == s2;
+}
+
+// CORRECT: Handle case sensitivity
+bool correctAnagram(string s1, string s2) {
+    if (s1.length() != s2.length()) return false;
+    
+    // Convert to lowercase
+    transform(s1.begin(), s1.end(), s1.begin(), ::tolower);
+    transform(s2.begin(), s2.end(), s2.begin(), ::tolower);
+    
+    sort(s1.begin(), s1.end());
+    sort(s2.begin(), s2.end());
+    
+    return s1 == s2;
+}
+
+// Common Mistake: Inefficient string concatenation
+// WRONG: String concatenation in loop
+string wrongConcatenate(vector<string>& words) {
+    string result = "";
+    for (string word : words) {
+        result += word; // Inefficient: creates new string each time
+    }
+    return result;
+}
+
+// CORRECT: Use stringstream or reserve space
+string correctConcatenate(vector<string>& words) {
+    stringstream ss;
+    for (string word : words) {
+        ss << word;
+    }
+    return ss.str();
+}
+
+// Alternative: Reserve space
+string correctConcatenate2(vector<string>& words) {
+    int totalLength = 0;
+    for (string word : words) {
+        totalLength += word.length();
+    }
+    
+    string result;
+    result.reserve(totalLength);
+    
+    for (string word : words) {
+        result += word;
+    }
+    
+    return result;
+}</pre>
+        </div>
+      </div>
+
+      <h3>✅ Best Practices Summary</h3>
+      <ul>
+        <li><strong>Handle Edge Cases:</strong> Always check for empty strings and null inputs</li>
+        <li><strong>Choose Right Algorithm:</strong> Use KMP for pattern matching, sliding window for substrings</li>
+        <li><strong>Optimize Concatenation:</strong> Use stringstream or reserve space for multiple concatenations</li>
+        <li><strong>Case Sensitivity:</strong> Consider case-insensitive comparisons when appropriate</li>
+        <li><strong>Character Encoding:</strong> Be aware of Unicode and special characters</li>
+        <li><strong>Memory Management:</strong> Avoid unnecessary string copies and temporary objects</li>
+        <li><strong>Index Bounds:</strong> Always validate array/string indices</li>
+        <li><strong>Regular Expressions:</strong> Use regex for complex pattern matching</li>
+      </ul>
+
+      <div class="tip">
+        <strong>🎯 Practice Exercise:</strong> Implement all string algorithms discussed. Start with basic operations like reversal and palindrome checking, then move to advanced algorithms like KMP and edit distance. Focus on handling edge cases and optimizing for performance.
+      </div>
+
+      <h3>🔗 Useful Resources</h3>
+      <ul>
+        <li><a href="https://leetcode.com/tag/string/" target="_blank">LeetCode String Problems</a></li>
+        <li><a href="https://www.geeksforgeeks.org/string-data-structure/" target="_blank">GeeksforGeeks String Algorithms</a></li>
+        <li><a href="https://en.wikipedia.org/wiki/Knuth%E2%80%93Morris%E2%80%93Pratt_algorithm" target="_blank">KMP Algorithm</a></li>
+        <li><a href="https://www.hackerrank.com/domains/algorithms" target="_blank">HackerRank String Problems</a></li>
+        <li><a href="https://www.coursera.org/learn/algorithms-part1" target="_blank">Algorithms Course</a></li>
+      </ul>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <a href="arrays_quiz.html" class="btn btn-primary">Next: Take Arrays Quiz →</a>
+      </div>
+    </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>
